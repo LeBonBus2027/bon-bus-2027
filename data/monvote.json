@@ -4,8 +4,8 @@
     "url": "https://monvote2027.fr/donnees",
     "licence": "Licence ouverte (nom exact à confirmer auprès de l'éditeur)",
     "attribution": "Questions et positionnements : MonVote2027 (monvote2027.fr)",
-    "date_import": "2026-11-23",
-    "empreinte": "f7561426ae79b3e9bff3577d60947d17b3aa45e2d194d328f3f54dc2c4a47865"
+    "date_import": "2026-11-30",
+    "empreinte": "b3f76df7b37f6e18d6523feda60a5af6422b23ade3cf90d10e0a689b8048a642"
   },
   "candidats": [
     {
@@ -2034,7 +2034,7 @@
       "q82": -1,
       "q83": 1,
       "q84": -1,
-      "q85": -1,
+      "q85": 1,
       "q86": 2,
       "q87": 1,
       "q88": -1,
@@ -3162,7 +3162,7 @@
       "q88": null,
       "q89": 0,
       "q90": -1,
-      "q91": -1,
+      "q91": 1,
       "q92": -2,
       "q93": -2,
       "q94": -1,
@@ -3408,7 +3408,7 @@
       "q28": -2,
       "q29": 2,
       "q30": 2,
-      "q31": 1,
+      "q31": 2,
       "q32": -2,
       "q33": -2,
       "q34": -1,
