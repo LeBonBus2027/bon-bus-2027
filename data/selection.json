@@ -2,7 +2,7 @@
   "nom": "Pouls",
   "source": "Pouls (pouls.app), moyenne pondérée des sondages du premier tour sur 30 jours, d'après les notices de la Commission des sondages",
   "url": "https://pouls.app/",
-  "date": "2026-11-30",
+  "date": "2026-12-01",
   "seuil": 5,
   "note": "Seuil de 5 % : le même que celui du remboursement des frais de campagne. Un candidat absent des moyennes est considéré sous le seuil. Les autres candidats restent ajoutables à la main.",
   "moyennes": {
