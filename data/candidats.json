@@ -4,8 +4,8 @@
     "url": "https://monvote2027.fr/donnees",
     "licence": "Licence ouverte (nom exact à confirmer auprès de l'éditeur)",
     "attribution": "Questions et positionnements : MonVote2027 (monvote2027.fr)",
-    "date_import": "2026-12-07",
-    "empreinte": "b0e1120421fc84ad9d9e20a2a8b218966b1b4ca0cd2c254d7e81c82684638bfb"
+    "date_import": "2026-12-15",
+    "empreinte": "32abe0c3f500771961ced559d8a0137070a5e60bf86387d6ec8d46454e3d9ca0"
   },
   "candidats": [
     {
@@ -127,12 +127,6 @@
       "nom": "Fabien Roussel",
       "parti": "Parti Communiste Français",
       "url_source": "https://monvote2027.fr/candidat/roussel"
-    },
-    {
-      "id": "tondelier",
-      "nom": "Marine Tondelier",
-      "parti": "Europe Écologie Les Verts",
-      "url_source": "https://monvote2027.fr/candidat/tondelier"
     },
     {
       "id": "zemmour",
