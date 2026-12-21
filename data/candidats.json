@@ -4,8 +4,8 @@
     "url": "https://monvote2027.fr/donnees",
     "licence": "Licence ouverte (nom exact à confirmer auprès de l'éditeur)",
     "attribution": "Questions et positionnements : MonVote2027 (monvote2027.fr)",
-    "date_import": "2026-12-15",
-    "empreinte": "32abe0c3f500771961ced559d8a0137070a5e60bf86387d6ec8d46454e3d9ca0"
+    "date_import": "2026-12-21",
+    "empreinte": "cf8ca0caafdd05305d9e9ac4fd27788a5151ff045b6c7d8ca3868c26315d8af9"
   },
   "candidats": [
     {
@@ -43,12 +43,6 @@
       "nom": "Juan Branco",
       "parti": "Les Ruches",
       "url_source": "https://monvote2027.fr/candidat/branco"
-    },
-    {
-      "id": "cazeneuve",
-      "nom": "Bernard Cazeneuve",
-      "parti": "La Convention",
-      "url_source": "https://monvote2027.fr/candidat/cazeneuve"
     },
     {
       "id": "devillepin",
