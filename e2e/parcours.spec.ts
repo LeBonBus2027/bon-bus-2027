@@ -44,7 +44,7 @@ test.describe("parcours complet", () => {
     await expect(page.locator(".afficheur")).toBeVisible();   // le récap ne répète pas « On a gratté la peinture »
     await expect(page.locator(".message")).not.toBeEmpty();
     await expect(page.getByText("Aucun bus ne te dépose pile devant chez toi.")).toBeVisible();
-    await expect(page.locator(".tes-bus > li")).toHaveCount(7);
+    await expect(page.locator(".tes-bus > li")).toHaveCount(NB_RETENUS);
     await expect(page.getByRole("link", { name: "Vérifier mon inscription" })).toHaveAttribute("href", /service-public\.fr/);
     await auditAccessibilite(page, "résultats");
 
@@ -290,7 +290,7 @@ test("mode duo : deux trajets sur le même téléphone, puis « Ensemble »", as
   await expect(page.getByRole("heading", { name: "Léa et Papa" })).toBeVisible();
   await expect(page.getByText("Entre vos deux maisons")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Le bus qui vous rapproche tous les deux" })).toBeVisible();
-  await expect(page.locator(".duo-bus > li")).toHaveCount(7);
+  await expect(page.locator(".duo-bus > li")).toHaveCount(NB_RETENUS);
   await expect(page.locator(".ticket .jauge-personne")).toHaveCount(2);
   // Le compromis : le bus qui laisse la personne la plus éloignée de vous deux le moins loin possible.
   const pire = await page.locator(".duo-bus > li").evaluateAll(lis => lis.map(li =>

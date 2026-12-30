@@ -31,9 +31,16 @@ const date = `${d[3]}-${String(MOIS.indexOf(d[2]) + 1).padStart(2, "0")}-${d[1].
 // Classement complet : une ligne par candidat, nom puis pourcentage (« 34,8 % »).
 const debut = html.indexOf("le classement complet");
 if (debut < 0) throw new Error("Classement complet introuvable sur la page de Pouls. Rien n'est écrit.");
-const bloc = html.slice(debut, html.indexOf("</ul>", debut));
-const lignes = [...bloc.matchAll(/class="bar-n"[^>]*>([^<]+)<\/a>[\s\S]*?class="bar-s">\s*([\d,]+)/g)]
-  .map(m => ({ nom: m[1].trim(), moyenne: Number(m[2].replace(",", ".")) }));
+const fin = html.indexOf("</ul>", debut);
+if (fin < 0) throw new Error("Fin du classement introuvable sur la page de Pouls. Rien n'est écrit.");
+// Le nom peut être entouré d'autres balises dans le lien : on ne garde que le texte.
+// Une seule ligne illisible arrête l'import, sinon ce candidat passerait à tort sous le seuil.
+const lignes = html.slice(debut, fin).split(/<li\b/).slice(1).map((li, n) => {
+  const nom = li.match(/class="bar-n"[^>]*>([\s\S]*?)<\/a>/)?.[1].replace(/<[^>]+>/g, "").trim();
+  const score = li.match(/class="bar-s"[^>]*>\s*(\d+(?:,\d+)?)/)?.[1];
+  if (!nom || !score) throw new Error(`Ligne ${n + 1} du classement illisible : la page de Pouls a peut-être changé de forme. Rien n'est écrit.`);
+  return { nom, moyenne: Number(score.replace(",", ".")) };
+});
 
 // Rapprochement avec les candidats de MonVote2027, par le nom (sans accents ni casse).
 const simple = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
