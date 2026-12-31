@@ -3,6 +3,7 @@ import { allerAuRecap, auditAccessibilite, classerTout, NB_AUTRES, NB_CANDIDATS,
 
 test.describe("parcours complet", () => {
   test("version rapide, de l'accueil au message final", async ({ page }) => {
+    test.slow();   // de nombreux audits d'accessibilité à la suite, lents sous Firefox
     const problemes = surveiller(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
