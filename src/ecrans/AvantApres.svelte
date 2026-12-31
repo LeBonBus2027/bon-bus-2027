@@ -36,7 +36,7 @@
       {@const avant = bacs[f.candidat.id] ?? "inconnu"}
       {@const apres = peinture[f.candidat.id] ?? "bof"}
       {@const e = effet(avant, apres)}
-      {@const resume = `Tu voyais : ${nomBus(avant)}. Pour toi : ${nomBus(apres)}, ${arrets(f.trajet.arrets)}.${e ? ` ${EFFET[e]}.` : ""}`}
+      {@const resume = `Tu voyais : ${nomBus(avant)}. Pour toi : ${nomBus(apres)}, ${arrets(f.trajet.arrets)}.${e ? ` ${EFFET[e]}.` : ""}`}
       {@const juste = e === "brille"}
       <li style:--retard="{i * 0.15}s" class:ecart={e === "panne"} class:reussite={juste}>
         {#snippet contenu()}
@@ -49,7 +49,7 @@
             <span class="fleche" aria-hidden="true"><Icone nom={juste ? "egal" : "fleche"} taille={compact ? 20 : 26} /></span>
             <span class="etat apres">
               <BusAnime niveau={apres} effet={e} retard={i * 0.15 + 0.3} />
-              <span class="etiquette-signal">{compact ? arrets(f.trajet.arrets) : `Pour toi · ${arrets(f.trajet.arrets)}`}</span>
+              <span class="etiquette-signal">{compact ? arrets(f.trajet.arrets) : `Pour toi · ${arrets(f.trajet.arrets)}`}</span>
             </span>
           </span>
         {/snippet}

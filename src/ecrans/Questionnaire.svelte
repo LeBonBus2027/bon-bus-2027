@@ -64,7 +64,7 @@
   <div class="texte">
 {#if !format}
   <h1 tabindex="-1">Maintenant, tes idées</h1>
-  <p class="chapo">On va construire ta maison : chaque réponse en pose une brique. Ensuite, on verra quel bus s'arrête le plus près.</p>
+  <p class="chapo">On va construire ta maison : chaque réponse en pose une brique. Ensuite, on verra quel bus s'arrête le plus près.</p>
   <div class="formats">
     <button onclick={() => lancer(20)}><strong>Version rapide</strong><span>20 questions tirées au hasard parmi 100 · 2 à 3 minutes</span></button>
     <button onclick={() => lancer(100)}><strong>Version complète</strong><span>100 questions · 10 minutes, plus précis</span></button>

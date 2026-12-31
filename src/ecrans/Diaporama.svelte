@@ -3,7 +3,7 @@
   import CarteAGratter from "../lib/CarteAGratter.svelte";
   import Icone from "../lib/Icone.svelte";
   import type { Niveau } from "../lib/niveaux";
-  import type { Revelation } from "../lib/revelation";
+  import { morale, type Revelation } from "../lib/revelation";
   import Afficheur from "./Afficheur.svelte";
   import AvantApres from "./AvantApres.svelte";
   import Bilan from "./Bilan.svelte";
@@ -45,7 +45,7 @@
     else await aller(etape + 1);
   }
 
-  /** À gratter : ton coup de cœur qui t'éloigne (s'il y en a un), et le bus qui te rapproche le plus. */
+  /** À gratter : ton favori qui te laisse plus loin (s'il y en a un), et le bus qui te rapproche le plus. */
   const aGratter = $derived(revelation.decu ? [revelation.decu, revelation.meilleur] : [revelation.meilleur]);
 
   const TITRES = ["Tout le monde descend", "On a gratté la peinture", "Morale de l'histoire", "Partage ton trajet"];
@@ -69,19 +69,19 @@
         {#each aGratter as c, i (c.candidat.id)}
           <figure>
             <CarteAGratter avant={bacs[c.candidat.id] ?? "inconnu"} apres={revelation.peinture[c.candidat.id] ?? "bof"} efface={gratte} aide={i === 0} onGratte={suivant} />
-            <figcaption>{c.candidat.nom}</figcaption>
+            <figcaption>{revelation.inseparables ? "Tous tes bus" : c.candidat.nom}</figcaption>
           </figure>
         {/each}
       </div>
-      {#if !gratte}<p class="discret petit">Pour l'instant, tes bus ont encore la peinture que tu leur as donnée. Dessous, il y a ce qu'ils valent vraiment pour toi : frotte pour gratter.</p>{/if}
+      {#if !gratte}<p class="discret petit">Pour l'instant, tes bus ont encore la peinture que tu leur as donnée. Dessous, il y a ce qu'ils valent vraiment pour toi : frotte pour gratter.</p>{/if}
     {:else if etape === 1}
       <AvantApres focus={revelation.focus} {bacs} peinture={revelation.peinture} compact titre={false} />
     {:else if etape === 2}
       <blockquote class="girouette">{revelation.metaphore}</blockquote>
-      <p class="morale"><span>Aucun bus ne te dépose pile devant chez toi. Prends celui qui te rapproche le plus.</span></p>
+      <p class="morale"><span>{morale(revelation)}</span></p>
       <Bilan {revelation} {bacs} />
     {:else}
-      <p class="petit">Ton ticket de bus, prêt à partager. Sans les noms, il ne dit rien de tes préférences : juste de quoi donner envie d'essayer.</p>
+      <p class="petit">Ton ticket de bus, prêt à partager. Sans les noms, il ne dit rien de tes préférences : juste de quoi donner envie d'essayer.</p>
       <Partage {revelation} {bacs} titre={false} />
     {/if}
   </div>

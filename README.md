@@ -17,7 +17,7 @@ Un outil citoyen pour la présidentielle 2027 : neutre, gratuit, sans compte et 
 
 Les candidats sont des bus, tes idées sont ta maison. Aucun bus ne te dépose pile devant chez toi, mais certains te rapprochent plus que d'autres. Si tu attends le bus parfait, tu attends toute ta vie.
 
-1. **Tu ranges les candidats à l'instinct** : car de luxe, bus correct ou épave. C'est ton ressenti de départ, il habille les bus.
+1. **Tu ranges les candidats à l'instinct** : autocar de luxe, bus correct ou épave. C'est ton ressenti de départ, il habille les bus.
 2. **Tu réponds aux questions** : 20 tirées au hasard (2 à 3 minutes) ou les 100 (10 minutes). Chaque réponse pose une brique de ta maison.
 3. **Les bus partent de la gare** et s'arrêtent plus ou moins près de chez toi, selon les positions réelles des candidats.
 4. **On gratte la peinture** : le site montre l'écart entre ce que tu pensais d'un candidat et ce qu'il propose vraiment.
@@ -25,7 +25,7 @@ Les candidats sont des bus, tes idées sont ta maison. Aucun bus ne te dépose p
 
 Sous chaque question, le bouton **« De quoi parle-t-on ? »** ouvre une explication en quatre volets : le contexte, les preuves, ce qu'il faut savoir aussi et ce qui reste un choix de valeurs.
 
-Le mode **« À deux »** permet de faire le trajet à deux sur le même téléphone, puis de comparer.
+Le mode **« À deux »** permet de faire le trajet à deux sur le même appareil, puis de comparer.
 
 ## Nos principes
 

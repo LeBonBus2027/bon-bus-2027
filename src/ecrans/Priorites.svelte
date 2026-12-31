@@ -23,7 +23,7 @@
     {/each}
   </div>
   {#if prioritaires.length}
-    <p class="discret petit">Ces sujets comptent double : {prioritaires.join(", ")}. <button class="lien" onclick={() => { prioritaires = []; onChange(); }}>Tout remettre à égalité</button></p>
+    <p class="discret petit">{prioritaires.length > 1 ? "Ces sujets comptent" : "Ce sujet compte"} double : {prioritaires.join(", ")}. <button class="lien" onclick={() => { prioritaires = []; onChange(); }}>Tout remettre à égalité</button></p>
   {/if}
 </div>
 

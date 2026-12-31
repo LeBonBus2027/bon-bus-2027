@@ -64,7 +64,7 @@
     </div>
 
     <div class="choix">
-      <p class="consigne">Spontanément, sans réfléchir, il te fait quel effet&nbsp;?</p>
+      <p class="consigne">Spontanément, sans réfléchir, ça te fait quel effet&nbsp;?</p>
       <div class="bacs" role="group" aria-label="Ton ressenti sur {courant.nom}">
         {#each NIVEAUX as n (n.cle)}
           <button class:actif={bacs[courant.id] === n.cle} aria-pressed={bacs[courant.id] === n.cle} onclick={ev => choisir(n.cle, ev)}>
@@ -100,7 +100,7 @@
           <li>
             <button onclick={() => (index = ordre.indexOf(c))}>
               <Photo id={c.id} taille={52} />
-              <span>{c.nom}</span><span class="visually-hidden">, bac {BAC[n.cle]} : modifier</span>
+              <span>{c.nom}</span><span class="visually-hidden">, bac « {BAC[n.cle]} » : modifier</span>
               <svg viewBox="-20 -8 230 104" aria-hidden="true"><Bus niveau={n.cle} /></svg>
             </button>
           </li>
@@ -127,7 +127,7 @@
       </ul>
       <p class="ajouter">
         <button class="principal" onclick={ajouter} disabled={!coches.length}>
-          {coches.length ? `Ajouter ${coches.length === 1 ? "ce candidat" : `ces ${coches.length} candidats`}` : "Coche au moins un candidat"}
+          {coches.length ? `Ajouter ${coches.length === 1 ? "ce candidat" : `ces ${coches.length} candidats`}` : "Coche au moins un candidat"}
         </button>
         {#if coches.length}<button class="discret" onclick={() => (coches = [])}>Tout décocher</button>{/if}
       </p>

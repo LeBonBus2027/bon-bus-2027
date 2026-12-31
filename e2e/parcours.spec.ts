@@ -26,7 +26,7 @@ test.describe("parcours complet", () => {
     await page.getByRole("button", { name: "Faire partir les bus" }).click();
 
     // Diaporama dans le cadre de la carte : le verdict, la peinture grattée, la morale.
-    await expect(page.getByRole("heading", { name: "Terminus !" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Tout le monde descend" })).toBeVisible();
     await auditAccessibilite(page, "diaporama");
     await page.getByRole("button", { name: "Gratter la peinture" }).click();
@@ -109,7 +109,7 @@ test("un candidat se modifie depuis la gare routière", async ({ page }) => {
   await expect(page.getByRole("heading", { name: nom })).toBeVisible();
   await page.getByRole("button", { name: "Jamais" }).click();
   await expect(page.getByRole("heading", { name: "Ta gare routière" })).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(`^${nom}\\s*, bac Jamais : modifier$`) })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(`^${nom}\\s*, bac «\\sJamais\\s»\\s: modifier$`) })).toBeVisible();
 });
 
 test("il faut au moins 10 réponses", async ({ page }) => {
@@ -197,7 +197,7 @@ test("chaque bus explique sa position, depuis le tableau ou la carte", async ({ 
   await repondreTout(page, 20);
   await page.getByRole("button", { name: "Faire partir les bus" }).click();
   await allerAuRecap(page);
-  await expect(page.getByRole("heading", { name: "Terminus !" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
 
   // Depuis le tableau.
   await page.getByRole("button", { name: /^Pourquoi \?/ }).first().click();
@@ -237,7 +237,7 @@ test.describe("mode sombre", () => {
     await repondreTout(page, 20);
     await page.getByRole("button", { name: "Faire partir les bus" }).click();
     await allerAuRecap(page);
-    await expect(page.getByRole("heading", { name: "Terminus !" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
     await auditAccessibilite(page, "résultats sombres");
   });
 });
@@ -307,7 +307,7 @@ test("mode duo : deux trajets sur le même téléphone, puis « Ensemble »", as
   await repondreTout(page, 20);
   await page.getByRole("button", { name: "Faire partir les bus" }).click();
 
-  await expect(page.getByRole("heading", { name: "Passe le téléphone à Papa" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Passe la main à Papa" })).toBeVisible();
   await auditAccessibilite(page, "relais");
   await page.getByRole("button", { name: "C'est moi, j'y vais" }).click();
   await expect(page.getByText("Au tour de Papa")).toBeVisible();
@@ -321,7 +321,7 @@ test("mode duo : deux trajets sur le même téléphone, puis « Ensemble »", as
 
   await expect(page.getByRole("heading", { name: "Léa et Papa" })).toBeVisible();
   await expect(page.getByText("Entre vos deux maisons")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Le bus qui vous rapproche tous les deux" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Le bus qui vous rapproche ensemble|Le meilleur compromis/ })).toBeVisible();
   await expect(page.locator(".duo-bus > li")).toHaveCount(NB_RETENUS);
   await expect(page.locator(".ticket .jauge-personne")).toHaveCount(2);
   // Le compromis : le bus qui laisse la personne la plus éloignée de vous deux le moins loin possible.
@@ -333,7 +333,7 @@ test("mode duo : deux trajets sur le même téléphone, puis « Ensemble »", as
   await auditAccessibilite(page, "ensemble");
 
   await page.getByRole("tab", { name: "Trajet de Papa" }).click();
-  await expect(page.getByRole("heading", { name: "Terminus !" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
   await page.getByRole("tab", { name: "Ensemble" }).click();
   await page.getByRole("button", { name: "Recommencer" }).click();
   await expect(page.getByRole("heading", { name: "Quel bus te ramène chez toi ?" })).toBeVisible();
@@ -411,7 +411,7 @@ test("« Affine ton résultat » : 10 questions ciblées de plus après la versi
   await expect(page.getByText("30 réponses sur 30")).toBeVisible();
   await page.getByRole("button", { name: "Faire partir les bus" }).click();
   await allerAuRecap(page);
-  await expect(page.getByRole("heading", { name: "Terminus !" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
   // Le rétroviseur rejoue maintenant thème par thème (plus de 20 questions).
   await page.getByText("Revoir le trajet question par question").click();
   await expect(page.getByLabel("Rétroviseur : rejoue le trajet")).not.toHaveValue("30");
@@ -434,7 +434,7 @@ test("« Affine ton résultat » : répondre à toutes les questions restantes",
   await expect(page.getByText("100 réponses sur 100")).toBeVisible();
   await page.getByRole("button", { name: "Faire partir les bus" }).click();
   await allerAuRecap(page);
-  await expect(page.getByRole("heading", { name: "Terminus !" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
   // Plus aucune question à ajouter : le bloc disparaît.
   await expect(page.getByRole("heading", { name: "Affine ton résultat" })).toHaveCount(0);
 });

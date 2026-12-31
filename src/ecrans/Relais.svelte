@@ -7,8 +7,8 @@
 
 <div class="relais">
   <div class="scene"><Rue progression={0} bus="inconnu" /></div>
-  <h1 tabindex="-1">Passe le téléphone à {nom}</h1>
-  <p>Le premier trajet est gardé de côté, sans être affiché. À toi de jouer, {nom} : range les candidats selon ton ressenti, puis réponds aux mêmes questions.</p>
+  <h1 tabindex="-1">Passe la main à {nom}</h1>
+  <p>Le premier trajet est gardé de côté, sans être affiché. À toi de jouer, {nom} : range les candidats selon ton ressenti, puis réponds aux mêmes questions.</p>
   <p><button class="principal" onclick={onPret}>C'est moi, j'y vais</button></p>
 </div>
 

@@ -3,7 +3,8 @@
   import type { Classe } from "../lib/calcul";
   import type { Candidat } from "../lib/donnees";
   import { BAC, NIVEAUX, type Niveau } from "../lib/niveaux";
-  import { arrets, type Revelation } from "../lib/revelation";
+  import { arrets, morale, rangAffiche, type Revelation } from "../lib/revelation";
+  import { de } from "../lib/francais";
   import Bus from "../lib/Bus.svelte";
   import Icone from "../lib/Icone.svelte";
   import Photo from "../lib/Photo.svelte";
@@ -40,21 +41,21 @@
   <div>
     <Afficheur podium={revelation.podium} total={classement.length} />
     <p class="message">{revelation.message}</p>
-    <p class="morale"><span>Aucun bus ne te dépose pile devant chez toi. Prends celui qui te rapproche le plus.</span></p>
+    <p class="morale"><span>{morale(revelation)}</span></p>
     <p><button class="revoir" onclick={onRevoir}>Revoir le diaporama</button></p>
   </div>
 
   <!-- Le partage, à côté du verdict : c'est le moment où l'on a envie de le montrer. -->
   <section class="partage-vedette" aria-labelledby="titre-partage">
     <h2 id="titre-partage">Partage ton ticket</h2>
-    <p class="accroche">Tes potes devinent-ils quel bus te ramène chez toi ? Envoie-leur ton ticket.</p>
+    <p class="accroche">Tes proches devinent-ils quel bus te ramène chez toi ? Envoie-leur ton ticket.</p>
     <Partage {revelation} {bacs} titre={false} vedette />
   </section>
 </div>
 
 <div class="conduis">
   <h2>Maintenant, c'est toi qui conduis</h2>
-  <p>Ton vote, c'est une voix de plus dans le bus qui te rapproche le plus. Avant tout, vérifie ton inscription sur les listes électorales : ça prend deux minutes.</p>
+  <p>Ton vote, c'est une voix de plus dans le bus qui te rapproche le plus. Avant tout, vérifie ton inscription sur les listes électorales : ça prend deux minutes.</p>
   <p><a class="bouton" href="https://www.service-public.fr/particuliers/vosdroits/R51788" target="_blank" rel="noopener noreferrer">Vérifier mon inscription</a></p>
 </div>
 
@@ -66,7 +67,7 @@
     {@const avant = bacs[c.candidat.id] ?? "inconnu"}
     {@const apres = revelation.peinture[c.candidat.id] ?? "bof"}
     <li class:premier={i === 0}>
-      <span class="rang" aria-hidden="true">{i + 1}</span>
+      <span class="rang" aria-hidden="true">{rangAffiche(classement, c)}</span>
       <Photo id={c.candidat.id} taille={44} />
       <span class="identite">
         <a class="nom" href={c.candidat.url_source} target="_blank" rel="noopener noreferrer">{c.candidat.nom}</a>
@@ -76,15 +77,15 @@
       <span class="jauge" aria-hidden="true"><span class="repere" style:left="{100 - Math.min(100, (c.trajet.distance / 20) * 100)}%"></span></span>
       <span class="peintures">
         <svg viewBox="-34 -8 240 112" aria-hidden="true"><Bus niveau={avant} /></svg><Icone nom="fleche" taille={16} /><svg viewBox="-34 -8 240 112" aria-hidden="true"><Bus niveau={apres} /></svg>
-        <span class="bacs">{BAC[avant]}<span aria-hidden="true">,</span> en vrai : <span class="bus-apres">{NIVEAUX.find(n => n.cle === apres)?.bus}</span></span>
+        <span class="bacs">{BAC[avant]}<span aria-hidden="true">,</span> en vrai : <span class="bus-apres">{NIVEAUX.find(n => n.cle === apres)?.bus}</span></span>
       </span>
-      <button class="pourquoi" onclick={() => onPourquoi(c.candidat.id)}>Pourquoi ?<span class="visually-hidden"> {c.candidat.nom}</span></button>
+      <button class="pourquoi" onclick={() => onPourquoi(c.candidat.id)}>Pourquoi ?<span class="visually-hidden"> {c.candidat.nom}</span></button>
     </li>
   {/each}
 </ol>
 <p class="discret petit sous-liste">Le nom de chaque candidat mène à ses positions sourcées sur MonVote2027.</p>
 {#if horsSelection}
-  <p class="info petit">Le bus de {horsSelection.candidat.nom}, que tu n'avais pas ajouté à ta gare, se serait arrêté encore plus près ({arrets(horsSelection.trajet.arrets)}).</p>
+  <p class="info petit">Le bus {de(horsSelection.candidat.nom)}, que tu n'avais pas ajouté à ta gare, se serait arrêté plus près de chez toi ({arrets(horsSelection.trajet.arrets)}).</p>
 {/if}
 
 <h2>Pour aller plus loin</h2>
@@ -92,15 +93,15 @@
   {@const minutes = Math.max(1, Math.round((restantes * 6) / 60))}
   <div class="boite affiner">
     <h3>Affine ton résultat</h3>
-    <p>Tu n'as répondu qu'à une partie des questions : ton résultat peut encore bouger.</p>
+    <p>{restantes > 1 ? `Il te reste ${restantes} questions à découvrir` : "Il te reste une question à découvrir"} : ton résultat peut encore bouger.</p>
     {#if restantes > 10}
       <p class="rangee">
         <button class="principal" onclick={() => onAffiner("cible")}>10 questions ciblées</button>
         <button onclick={() => onAffiner("tout")}>Les {restantes} restantes</button>
       </p>
-      <p class="discret petit">Les 10 questions ciblées sont celles où tes bus les plus proches ne sont pas d'accord entre eux (environ 1 minute). Les {restantes} restantes donnent le résultat le plus précis (environ {minutes} minutes).</p>
+      <p class="discret petit">Les 10 questions ciblées sont celles où tes 3 bus les plus proches sont le moins d'accord entre eux (environ 1 minute). Les {restantes} restantes donnent le résultat le plus précis (environ {minutes} minute{minutes > 1 ? "s" : ""}).</p>
     {:else}
-      <p><button class="principal" onclick={() => onAffiner("tout")}>Les {restantes} dernières questions</button></p>
+      <p><button class="principal" onclick={() => onAffiner("tout")}>{restantes > 1 ? `Les ${restantes} dernières questions` : "La dernière question"}</button></p>
     {/if}
   </div>
 {/if}

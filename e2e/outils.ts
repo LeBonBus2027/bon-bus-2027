@@ -36,12 +36,12 @@ export async function auditAccessibilite(page: Page, ecran: string) {
     .filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity))
     .map(a => a.finished.catch(() => undefined))));
   const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(res.violations.map(v => `${ecran} : ${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);
+  expect(res.violations.map(v => `${ecran} : ${v.id} (${v.nodes.length}) ${v.help} → ${v.nodes.map(n => n.target.join(" ") + " " + (n.any[0]?.message ?? "")).join(" | ")}`)).toEqual([]);
 }
 
 /** Range tous les candidats en tournant sur les bacs, pour un parcours reproductible. */
 export async function classerTout(page: Page) {
-  const bacs = ["J'adore", "Plutôt bien", "Bof", "Plutôt pas", "Jamais", "Je ne le connais pas"];
+  const bacs = ["J'adore", "Plutôt bien", "Bof", "Plutôt pas", "Jamais", "Je ne connais pas"];
   const groupe = page.getByRole("group", { name: /Ton ressenti/ });
   for (let i = 0; await groupe.isVisible(); i++) {
     await groupe.getByRole("button", { name: bacs[i % bacs.length] }).click();

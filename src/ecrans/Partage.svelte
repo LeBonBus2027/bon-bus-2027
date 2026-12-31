@@ -122,14 +122,14 @@
     {#each reseaux as r (r.nom)}
       <li><a class="reseau" href={r.url} target="_blank" rel="noopener noreferrer" onclick={() => copierAvant(r)}>{r.nom}</a></li>
     {/each}
-    <li><button class="reseau" onclick={copier}>Copier le lien</button></li>
+    <li><button class="reseau" onclick={copier}>Copier texte et lien</button></li>
     <li><button class="reseau" onclick={telecharger}>Télécharger l'image</button></li>
   </ul>
 {/snippet}
 
 <div class="boite partage" class:nu={!titre} class:vedette>
   {#if titre}<h2>Partage ton trajet</h2>{/if}
-  {#if apercu}<img class="apercu" src={apercu} alt="Aperçu de ton ticket de bus à partager : ton coup de cœur et celui qui te ramène, tels que tu les imaginais et tels qu'ils sont vraiment pour toi." />{/if}
+  {#if apercu}<img class="apercu" src={apercu} alt="Aperçu de ton ticket de bus à partager : {lignesTicket(revelation, bacs, avecNoms).map(l => `${l.titre.toLowerCase()}, ${l.arrets === 0 ? "devant chez moi" : `${l.arrets} arrêt${l.arrets > 1 ? "s" : ""}`}`).join(" ; ")}." />{/if}
   <p><button class="principal" class:geant={vedette} onclick={partager} disabled={enCours}>
     {#if vedette}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>{/if}
     {enCours ? "Préparation…" : vedette ? "Partager mon ticket" : "Partager"}
@@ -139,7 +139,7 @@
   <p class="discret petit">Sans les noms, ton partage ne dévoile pas tes préférences : il donne juste envie d'essayer. Le lien mène à l'accueil, jamais à ton résultat.</p>
   {#if !vedette}
     <details>
-      <summary>Choisir un réseau, copier le lien ou télécharger l'image</summary>
+      <summary>Choisir un réseau, copier le texte ou télécharger l'image</summary>
       {@render listeReseaux()}
     </details>
   {/if}

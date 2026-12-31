@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import { de } from "./lib/francais";
   import { melanger } from "./lib/aleatoire";
   import type { Reponse } from "./lib/calcul";
   import { dateCourte, candidats, enSilence, meta, redaction, retenusParDefaut, selection } from "./lib/candidats";
@@ -169,7 +170,7 @@
 
 <main>
   {#if page}
-    <div id="page" class="colonne">
+    <div id="page">
       <p><a class="revenir" href="#retour"><Icone nom="retour" /> Revenir au site</a></p>
       {#await PAGES[page]() then { default: Page }}<Page />{:catch}{@render nouvelleVersion()}{/await}
     </div>
@@ -178,7 +179,7 @@
   <div id="parcours" hidden={!!page}>
   {#key etape}<div class:arrivee-ecran={etape !== "accueil"}>
   {#if duo && (etape === "classement" || etape === "questionnaire")}
-    <p class="tour">Au tour de {duo.noms[duo.joueur]}</p>
+    <p class="tour">Au tour {de(duo.noms[duo.joueur])}</p>
   {/if}
   {#if etape === "accueil"}
     <Accueil onCommencer={commencer} />
@@ -217,7 +218,7 @@
     <summary><h2 class="titre-sources">Sources</h2></summary>
     <ul class="sources">
       <li><span class="quoi">Questions et positions</span><a href="https://monvote2027.fr" target="_blank" rel="noopener noreferrer">MonVote2027</a><span class="detail">Données du {dateCourte(meta.date_import)}</span></li>
-      <li><span class="quoi">Explications « De quoi parle-t-on ? »</span><a href="#methode">{redaction.auteur}</a><span class="detail">vérifiées le {dateCourte(redaction.date)}, sources sous chaque texte</span></li>
+      <li><span class="quoi">Explications « De quoi parle-t-on ? »</span><a href="#methode">{redaction.auteur}</a><span class="detail">vérifiées le {dateCourte(redaction.date)}, sources sous chaque texte</span></li>
       {#if !enSilence}
       <li><span class="quoi">Candidats proposés d'office</span><a href={selection.url} target="_blank" rel="noopener noreferrer">{selection.nom}</a><span class="detail">moyenne des sondages au {dateCourte(selection.date)}</span></li>
       {/if}

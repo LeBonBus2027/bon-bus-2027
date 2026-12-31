@@ -55,7 +55,7 @@
     const tous = classer(candidats, c => trajet(r.ordre, reponses, positions[c.id] ?? {}, poids), () => CLES.get(candidats[i++]!.id)!);
     const classement = tous.filter(c => c.candidat.id in bacs);
     const autre = tous.find(c => !(c.candidat.id in bacs));
-    const horsSelection = autre && autre.trajet.distance < classement[0]!.trajet.distance ? autre : undefined;
+    const horsSelection = autre && autre.trajet.arrets < classement[0]!.trajet.arrets ? autre : undefined;
     return { classement, revelation: reveler(classement, bacs, () => GRAINE_METAPHORE), horsSelection };
   });
   const classement = $derived(calcul.classement);
@@ -239,7 +239,7 @@
   });
 </script>
 
-<h1 tabindex="-1">{arrive ? "Terminus !" : "Le grand départ"}</h1>
+<h1 tabindex="-1">{arrive ? "Arrivée !" : "Le grand départ"}</h1>
 <div class="carte" class:diapo={phase === "diapo"} class:fin={phase === "fin"}>
   <div class="plan">
     <Carte {bus} bind:vue bind:taille {pietons} {etiquettes} {unite} interactive={phase === "fin"} {selectionne} onChoisir={choisir} tailleBus={TAILLE_BUS} repere={PORTRAIT ? 0.7 : 0.85} />

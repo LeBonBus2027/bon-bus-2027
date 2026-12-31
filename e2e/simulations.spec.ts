@@ -15,8 +15,8 @@ const DONNEES = lire("questions.json") as { questions: { id: string; texte: stri
 const brut = lire("candidats.json");
 const CANDIDATS = (brut.candidats ?? brut) as { id: string; nom: string }[];
 
-const BACS = ["J'adore", "Plutôt bien", "Bof", "Plutôt pas", "Jamais", "Je ne le connais pas"] as const;
-const CLE: Record<string, string> = { "J'adore": "adore", "Plutôt bien": "bien", "Bof": "bof", "Plutôt pas": "pas", "Jamais": "jamais", "Je ne le connais pas": "inconnu" };
+const BACS = ["J'adore", "Plutôt bien", "Bof", "Plutôt pas", "Jamais", "Je ne connais pas"] as const;
+const CLE: Record<string, string> = { "J'adore": "adore", "Plutôt bien": "bien", "Bof": "bof", "Plutôt pas": "pas", "Jamais": "jamais", "Je ne connais pas": "inconnu" };
 const BUS: Record<string, string> = { adore: "Autocar de luxe", bien: "Bus neuf", bof: "Bus correct", pas: "Bus cabossé", jamais: "Épave", inconnu: "Bus gris" };
 const BEAUTE = ["adore", "bien", "bof", "pas", "jamais"];
 const EFFET: Record<string, string> = { brille: "Il brille", panne: "En panne", cale: "Il cale", envol: "Belle surprise", monte: "Il monte en gamme" };
@@ -68,6 +68,7 @@ function distances(reponses: Map<string, number>, prioritaires: readonly string[
 }
 function peinturesAttendues(arrets: number[]): string[] {
   const n = arrets.length;
+  if (n > 1 && arrets.every(a => a === arrets[0])) return arrets.map(() => "bof");
   return arrets.map(a => {
     const premier = arrets.indexOf(a), dernier = arrets.lastIndexOf(a);
     const rang = premier === 0 ? 0 : dernier === n - 1 ? n - 1 : (premier + dernier) / 2;
@@ -176,10 +177,9 @@ for (let s = 1; s <= NB; s++) {
     // Le bus le plus proche hors de ta gare est signalé s'il s'arrête strictement plus près que ton meilleur bus.
     const dehors = Object.entries(calc).filter(([nom]) => !(nom in bacs)).sort((a, b) => a[1].d - b[1].d);
     const signal = page.getByText(/que tu n'avais pas ajouté à ta gare/);
-    const dMeilleur = Math.min(...tab.map(t => calc[t.nom]!.d));
-    if (dehors.length && dehors[0]![1].d < dMeilleur - 1e-9) {
+    if (dehors.length && Math.round(dehors[0]![1].d) < tab[0]!.a) {
       const texte = ns(await signal.innerText());
-      const nom = texte.match(/Le bus de (.+?), que tu/)![1]!;
+      const nom = texte.match(/Le bus d(?:e |')(.+?), que tu/)![1]!;
       expect(calc[nom]!.d, `${ctx} · ${texte}`).toBeCloseTo(dehors[0]![1].d, 9);
     } else expect(await signal.count(), ctx).toBe(0);
 
@@ -205,13 +205,16 @@ for (let s = 1; s <= NB; s++) {
 
     // Le coup de cœur qui t'éloigne : le bus le plus éloigné de ton plus beau bac, s'il s'arrête plus loin que le meilleur.
     const haut = BEAUTE.find(n => tab.some(t => bacs[t.nom] === n));
-    const beau = haut ? tab.filter(t => bacs[t.nom] === haut).at(-1) : undefined;
+    const duHaut = tab.filter(t => bacs[t.nom] === haut);
+    const favoris = (haut === "adore" || haut === "bien") && duHaut.length < tab.length ? duHaut : [];
+    const beau = favoris.at(-1), pareil = tab.every(t => t.a === tab[0]!.a), rapproche = tab[0]!.a < 10;
     const decu = beau && beau.a > tab[0]!.a ? beau.nom : undefined;
 
     // 3. Tickets de la morale : le coup de cœur qui t'éloigne (s'il y en a un), puis celui qui te rapproche le plus.
-    const intuition = !!haut && bacs[tab[0]!.nom] === haut;
-    const meilleur = { titre: intuition ? "Ton intuition" : decu ? "La surprise" : "Ton bus", nom: tab[0]!.nom };
-    const attenduTickets = decu ? [{ titre: "Ton coup de cœur", nom: decu }, meilleur] : [meilleur];
+    const intuition = rapproche && !pareil && favoris.some(t => t.nom === tab[0]!.nom);
+    const meilleur = { titre: !rapproche ? "Le moins loin" : intuition ? "Ton intuition" : decu ? "La surprise" : "Ton bus", nom: tab[0]!.nom };
+    const titreFavori = favoris.length > 1 ? (haut === "adore" ? "Un de tes coups de cœur" : "Un de tes bus préférés") : haut === "adore" ? "Ton coup de cœur" : "Ton bus préféré";
+    const attenduTickets = pareil ? [] : decu ? [{ titre: titreFavori, nom: decu }, meilleur] : [meilleur];
     expect(tickets.map(t => ({ titre: ns(t.titre), nom: ns(t.nom) })), ctx).toEqual(attenduTickets);
     // Une fois sur trois : 1 à 3 thèmes qui comptent double (« Ce qui compte pour toi »), choisis au hasard.
     const prioritaires: string[] = [];

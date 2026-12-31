@@ -82,7 +82,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 9.2a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 1.9v.4" /><path d="M12 17.6v.1" /></svg>
       </span>
       <span class="libelles">
-        <span class="principal-texte">De quoi parle-t-on ?</span>
+        <span class="principal-texte">De quoi parle-t-on ?</span>
         <span class="sous-texte">Contexte, preuves, sources · {minutes} min</span>
       </span>
       <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
@@ -124,7 +124,7 @@
       </div>
     {/key}
     {#if actif < volets.length - 1}
-      <button class="suite discret" onclick={() => { actif += 1; boutons[actif]?.focus(); }}>Suite : {volets[actif + 1]!.libelle.toLowerCase()} <Icone nom="fleche" taille={18} /></button>
+      <button class="suite discret" onclick={() => { actif += 1; boutons[actif]?.focus(); }}>Suite : {volets[actif + 1]!.libelle.toLowerCase()} <Icone nom="fleche" taille={18} /></button>
     {/if}
   </div>
 

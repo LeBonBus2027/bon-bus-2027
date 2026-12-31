@@ -2,7 +2,7 @@
   import Photo from "../lib/Photo.svelte";
   import type { Classe } from "../lib/calcul";
   import type { Candidat } from "../lib/donnees";
-  import { arrets } from "../lib/revelation";
+  import { arrets, rangAffiche } from "../lib/revelation";
 
   /**
    * « Tout le monde descend » : l'afficheur de l'arrêt de bus, jaune sur bleu nuit, avec les 3 bus qui s'arrêtent
@@ -17,7 +17,7 @@
   <ol aria-label="Les {podium.length} bus qui s'arrêtent le plus près de chez toi, sur {total}">
     {#each podium as c, i (c.candidat.id)}
       <li class:premier={i === 0} style:--retard="{0.15 + i * 0.25}s">
-        <span class="rang" aria-hidden="true">{i + 1}</span>
+        <span class="rang" aria-hidden="true">{rangAffiche(podium, c)}</span>
         <Photo id={c.candidat.id} taille={i === 0 ? 48 : 36} />
         <span class="nom">{c.candidat.nom}</span>
         <span class="arrets">{arrets(c.trajet.arrets)}</span>

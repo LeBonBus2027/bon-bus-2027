@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { classer, pas, R0, trajet, type Classe, type Reponse, type Valeur } from "./calcul";
 import { candidats, positions, questions, type Candidat } from "./donnees";
 import { ORDRE_BEAUTE, type Niveau } from "./niveaux";
-import { effet, peintures, reveler, type Peinture } from "./revelation";
+import { effet, favori, majuscule, peintures, reveler, type Peinture } from "./revelation";
 import { lignesPartage, lignesTicket } from "./partage";
 
 /** Générateur pseudo-aléatoire à graine (mulberry32) : les simulations sont rejouables. */
@@ -67,7 +67,7 @@ describe(`simulations (${N} parcours)`, () => {
       const pe = peintures(p.classement);
       const l = p.classement.map(c => ({ a: c.trajet.arrets, n: pe[c.candidat.id]! }));
       const ctx = `parcours ${i} : ${JSON.stringify(l)}`;
-      expect(l[0]!.n, ctx).toBe("adore");
+      expect(l[0]!.n, ctx).toBe(l.length > 1 && l.at(-1)!.a === l[0]!.a ? "bof" : "adore");
       if (l.at(-1)!.a !== l[0]!.a) expect(l.at(-1)!.n, ctx).toBe("jamais");
       for (let k = 1; k < l.length; k++) {
         expect(rang(l[k]!.n), ctx).toBeGreaterThanOrEqual(rang(l[k - 1]!.n));
@@ -95,27 +95,24 @@ describe(`simulations (${N} parcours)`, () => {
     expect(panne).toBeGreaterThan(100);
   });
 
-  it("révélation : le meilleur est en tête, le plus beau bus est le plus éloigné de ton plus beau bac", () => {
+  it("révélation : le meilleur est en tête, le favori déçu est le plus éloigné de ton plus beau bac", () => {
     for (const { i, p } of simulations) {
       const r = reveler(p.classement, p.bacs, () => 0.5);
       const ctx = `parcours ${i}`;
       expect(r.meilleur, ctx).toBe(p.classement[0]);
       expect(new Set(r.focus).size, ctx).toBe(r.focus.length);
-      const epave = p.classement.find(c => p.bacs[c.candidat.id] === ORDRE_BEAUTE.findLast(n => p.classement.some(x => p.bacs[x.candidat.id] === n)));
-      if (r.epave) expect(r.epave, ctx).toBe(epave);
       // « Gratter la peinture » : tous les bus, grands écarts d'abord, puis réussites, puis le reste, chaque groupe dans l'ordre du classement.
       expect(new Set(r.focus), ctx).toEqual(new Set(p.classement));
       const groupe = (c: Classe<Candidat>) => { const e = effet(p.bacs[c.candidat.id]!, r.peinture[c.candidat.id]!); return e === "panne" ? 0 : e === "brille" ? 1 : 2; };
       for (let k = 1; k < r.focus.length; k++) expect(groupe(r.focus[k]!), ctx).toBeGreaterThanOrEqual(groupe(r.focus[k - 1]!));
       const haut = ORDRE_BEAUTE.find(n => p.classement.some(c => p.bacs[c.candidat.id] === n));
       expect(r.haut, ctx).toBe(haut);
-      if (r.beau) {
-        expect(p.bacs[r.beau.candidat.id], ctx).toBe(haut);
-        const memeBac = p.classement.filter(c => p.bacs[c.candidat.id] === haut);
-        expect(r.beau, ctx).toBe(memeBac.at(-1));
-      }
-      expect(r.intuition, ctx).toBe(!!haut && p.bacs[r.meilleur.candidat.id] === haut);
-      expect(r.decu, ctx).toBe(r.beau && r.beau.trajet.arrets > r.meilleur.trajet.arrets ? r.beau : undefined);
+      // Favoris : le plus beau bac, s'il est positif et s'il ne contient pas toute la gare.
+      const duHaut = p.classement.filter(c => p.bacs[c.candidat.id] === haut);
+      const favoris = (haut === "adore" || haut === "bien") && duHaut.length < p.classement.length ? duHaut : [];
+      const nm = r.meilleur.trajet.arrets, pareil = p.classement.every(c => c.trajet.arrets === nm);
+      expect(r.intuition, ctx).toBe(favoris.includes(r.meilleur) && nm < R0 && !pareil);
+      expect(r.decu, ctx).toBe(favoris.length && favoris.at(-1)!.trajet.arrets > nm ? favoris.at(-1) : undefined);
       expect(r.peinture, ctx).toEqual(peintures(p.classement));
     }
   });
@@ -129,15 +126,17 @@ describe(`partage (${N} parcours)`, () => {
       for (const avecNoms of [false, true]) {
         const texte = lignesPartage(r, p.bacs, avecNoms).join(" ");
         expect(texte, ctx).not.toMatch(/plus beau bus/i);
-        expect(texte.includes("coup de cœur"), ctx).toBe(!!r.decu);
+        if (/coup|préféré/.test(texte)) expect(r.decu || r.intuition, ctx).toBeTruthy();
+        if (/coups? de cœur/.test(texte)) expect(r.haut, ctx).toBe("adore");
+        expect(texte, ctx).not.toMatch(/0 arrêt de|undefined|  /);
         if (!avecNoms) for (const c of p.classement) expect(texte, ctx).not.toContain(c.candidat.nom);
-        if (avecNoms) expect(texte, ctx).toContain(r.meilleur.candidat.nom);
+        if (avecNoms && !r.inseparables) expect(texte, ctx).toContain(r.meilleur.candidat.nom);
         const ticket = lignesTicket(r, p.bacs, avecNoms);
         expect(ticket.length, ctx).toBe(r.decu ? 2 : 1);
         expect(ticket.at(-1)!.arrets, ctx).toBe(r.meilleur.trajet.arrets);
-        if (r.decu) expect(ticket[0], ctx).toMatchObject({ titre: "Mon coup de cœur", arrets: r.decu.trajet.arrets });
+        if (r.decu) expect(ticket[0], ctx).toMatchObject({ titre: majuscule(favori(r, "mon")), arrets: r.decu.trajet.arrets });
         for (const l of ticket) {
-          expect(l.nom === undefined, ctx).toBe(!avecNoms);
+          expect(l.nom === undefined, ctx).toBe(!avecNoms || r.inseparables);
           expect(l.effet, ctx).toBe(effet(l.avant, l.apres as Peinture));
         }
       }

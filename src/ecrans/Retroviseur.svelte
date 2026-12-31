@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { de } from "../lib/francais";
   import Icone from "../lib/Icone.svelte";
   import type { Reponse, Trajet } from "../lib/calcul";
   import type { Candidat, Question } from "../lib/donnees";
@@ -19,7 +20,7 @@
 
   const nb = $derived(passages.length);
   const k = $derived(curseur ?? nb);
-  const nomCourt = (id: string) => { const n = bus.find(c => c.id === id)?.nom ?? id; return n.slice(n.indexOf(" ") + 1); };
+  const nom = (id: string) => bus.find(c => c.id === id)?.nom ?? id;
   const pasTexte = (p: number) => `${Math.abs(p)} pas`;
 
   /** Ce qui s'est passé à l'étape affichée. */
@@ -29,11 +30,13 @@
     const q = nb === ordre.length ? parId.get(ordre[p.index]!) : undefined;
     const quoi = q ? `« ${q.texte} » Ta réponse : ${libelleReponse(reponses[q.id])}.` : `${p.libelle}.`;
     const m = mouvements(trajets, passages, k);
-    const avance = m[0], recule = m.at(-1);
-    const bouge = [
-      avance && avance.pas > 0 ? `Le bus de ${nomCourt(avance.id)} avance le plus (${pasTexte(avance.pas)}).` : "",
-      recule && recule.pas < 0 ? `Celui de ${nomCourt(recule.id)} recule le plus (${pasTexte(recule.pas)}).` : "",
-    ].filter(Boolean).join(" ") || "Aucun bus ne bouge.";
+    // Souvent plusieurs bus font le même pas : on les compte, sans en citer un au hasard.
+    const phrase = (p: number, verbe: string) => {
+      const memes = m.filter(x => x.pas === p);
+      return memes.length === 1 ? `Le bus ${de(nom(memes[0]!.id))} ${verbe} le plus (${pasTexte(p)}).` : `${memes.length} bus ${verbe}nt le plus (${pasTexte(p)} chacun).`;
+    };
+    const avance = m[0]?.pas ?? 0, recule = m.at(-1)?.pas ?? 0;
+    const bouge = [avance > 0 ? phrase(avance, "avance") : "", recule < 0 ? phrase(recule, "recule") : ""].filter(Boolean).join(" ") || "Aucun bus ne bouge.";
     return `Étape ${k} sur ${nb} : ${quoi} ${bouge}`;
   });
 </script>

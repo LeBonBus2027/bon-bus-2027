@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Classe } from "./calcul";
 import { questions, type Candidat } from "./donnees";
 import type { Niveau } from "./niveaux";
-import { effet, peintures, reveler, rejeu } from "./revelation";
+import { de } from "./francais";
+import { lignesPartage, lignesTicket } from "./partage";
+import { effet, morale, peintures, reveler, rejeu } from "./revelation";
 
 /** Les textes utilisent des espaces insécables (typographie française) : on compare sans en tenir compte. */
 const norm = (s: string) => s.replace(/ /g, " ");
@@ -23,16 +25,16 @@ describe("reveler", () => {
 
   it("compare le plus beau bus au plus proche sinon, et signale le demi-tour", () => {
     const r = reveler(classement, { a: "jamais", b: "bof", c: "bof", d: "pas", e: "adore" });
-    expect(r.beau?.candidat.id).toBe("e");
-    expect(r.epave?.candidat.id).toBe("a");
-    expect(norm(r.message)).toContain("Ton plus beau bus, E, te laisse à 13 arrêts");
-    expect(norm(r.message)).toContain("reparti dans l'autre sens");
-    expect(norm(r.message)).toContain("bac « Jamais »");
+    expect(r.decu?.candidat.id).toBe("e");
+    expect(norm(r.message)).toContain("Ton coup de cœur, E, s'arrête à 13 arrêts de chez toi.");
+    expect(norm(r.message)).toContain("parti dans l'autre sens");
+    expect(norm(r.message)).toContain("dans ton bac « Jamais »");
   });
 
   it("prend le favori le plus éloigné quand il y en a plusieurs", () => {
     const r = reveler(classement, { a: "bof", b: "adore", c: "pas", d: "adore", e: "jamais" });
-    expect(r.beau?.candidat.id).toBe("d");
+    expect(r.decu?.candidat.id).toBe("d");
+    expect(norm(r.message)).toContain("Un de tes coups de cœur, D,");
   });
 
   it("gratte tous les bus : grands écarts d'abord (le plus grand en premier), puis réussites, puis le reste", () => {
@@ -48,8 +50,50 @@ describe("reveler", () => {
   it("reste correct si tout le monde est inconnu", () => {
     const tous = Object.fromEntries(classement.map(c => [c.candidat.id, "inconnu" as Niveau]));
     const r = reveler(classement, tous);
-    expect(r.beau).toBeUndefined();
+    expect(r.decu).toBeUndefined();
+    expect(r.intuition).toBe(false);
     expect(norm(r.message)).toContain("Le bus qui te rapproche le plus, c'est A");
+  });
+});
+
+describe("les cas où une phrase toute faite mentirait", () => {
+  const tous = (n: Niveau, c: readonly { candidat: { id: string } }[]) => Object.fromEntries(c.map(x => [x.candidat.id, n]));
+  const lire = (c: Parameters<typeof reveler>[0], bacs: Record<string, Niveau>) => {
+    const r = reveler(c, bacs, () => 0);
+    return { r, tout: norm([r.message, r.metaphore, morale(r), ...lignesPartage(r, bacs, true), ...lignesTicket(r, bacs, true).map(l => l.titre)].join(" ")) };
+  };
+
+  it("tous les bus dans le même bac : ni intuition, ni favori", () => {
+    for (const n of ["adore", "bof", "jamais"] as const) expect(lire([cand("a", 9), cand("b", 12)], tous(n, [cand("a", 9), cand("b", 12)])).tout, n).not.toMatch(/intuition|coup de cœur|préféré/);
+  });
+  it("rien au-dessus de « Bof » : pas de coup de cœur", () => {
+    expect(lire([cand("a", 6), cand("b", 12)], { a: "jamais", b: "bof" }).tout).not.toMatch(/intuition|coup de cœur|préféré/);
+  });
+  it("aucun bus ne se rapproche : on ne dit pas qu'il te rapproche", () => {
+    const { r, tout } = lire([cand("a", 12), cand("b", 14)], { a: "adore", b: "bof" });
+    expect(tout).toContain("Aucun de tes bus ne te rapproche de chez toi.");
+    expect(tout).not.toMatch(/intuition|rapproche le plus|vers chez toi : |roule bien/);
+    expect(r.intuition).toBe(false);
+  });
+  it("tous au même arrêt : personne n'est désigné", () => {
+    const c = [cand("a", 10), cand("b", 10), cand("c", 10)];
+    const { r, tout } = lire(c, { a: "adore", b: "bof", c: "jamais" });
+    expect(tout).toContain("tes réponses ne les départagent pas");
+    expect(tout).not.toMatch(/\b[ABC]\b|le plus/);
+    expect(new Set(Object.values(r.peinture))).toEqual(new Set(["bof"]));
+  });
+  it("ex-aequo en tête : on le dit", () => {
+    expect(norm(reveler([cand("a", 6), cand("b", 6), cand("c", 9)], { a: "bof", b: "adore", c: "pas" }).message)).toContain("B s'arrête aussi à 6 arrêts.");
+  });
+  it("bus pile devant la porte : la morale ne dit pas le contraire", () => {
+    const { tout } = lire([cand("a", 0), cand("b", 5)], { a: "adore", b: "bof" });
+    expect(tout).not.toMatch(/Aucun bus ne te dépose|0 arrêt|à pile/);
+  });
+});
+
+describe("élision devant un nom", () => {
+  it("suit l'oreille", () => {
+    expect(["Édouard", "Alice", "Yves", "Hélène", "Yann", "Sam", "Hamza"].map(de)).toEqual(["d'Édouard", "d'Alice", "d'Yves", "d'Hélène", "de Yann", "de Sam", "de Hamza"]);
   });
 });
 
@@ -97,7 +141,7 @@ describe("metaphore", () => {
   it("signale le demi-tour du plus beau bus", () => {
     const m = reveler(classement, { a: "jamais", b: "bof", c: "bof", d: "pas", e: "adore" }, () => 0).metaphore;
     expect(norm(m)).toContain("Tu le voyais comme une épave");
-    expect(norm(m)).toContain("Et le car de luxe ? Tu pensais que c'était le bon bus : il est parti dans l'autre sens.");
+    expect(norm(m)).toContain("Et ton coup de cœur ? Il est parti dans l'autre sens, vers le terminus.");
   });
 });
 

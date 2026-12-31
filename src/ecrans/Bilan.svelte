@@ -5,30 +5,33 @@
   import Photo from "../lib/Photo.svelte";
   import { R0, type Classe } from "../lib/calcul";
   import type { Candidat } from "../lib/donnees";
-  import { BAC, type Niveau } from "../lib/niveaux";
-  import { arrets, effet, type Revelation } from "../lib/revelation";
+  import type { Niveau } from "../lib/niveaux";
+  import { arrets, effet, favori, majuscule, rangement, type Revelation } from "../lib/revelation";
 
   /**
-   * Sous la morale, les deux bus les plus parlants : ton coup de cœur qui t'éloigne (s'il y en a un),
-   * puis le bus qui te rapproche le plus (« Ton intuition » s'il était aussi dans ton plus beau bac).
+   * Sous la morale, les deux bus les plus parlants : ton favori qui te laisse plus loin (s'il y en a un),
+   * puis le bus qui te rapproche le plus. Rien quand tous les bus sont au même arrêt : aucun ne se distingue.
    */
   let { revelation, bacs }: { revelation: Revelation; bacs: Record<string, Niveau> } = $props();
 
   interface Carte { c: Classe<Candidat>; titre: string; phrase: string }
-  const rangement = (c: Classe<Candidat>) => {
-    const n = bacs[c.candidat.id] ?? "inconnu";
-    return n === "inconnu" ? "Tu ne le connaissais pas." : `Tu l'avais mis dans le bac « ${BAC[n]} ».`;
-  };
+  const OU = { loin: "Ce bus est parti dans l'autre sens, vers le terminus.", gare: "Ce bus est resté au niveau de la gare.", route: "Ce bus s'arrête plus loin que celui qui te rapproche le plus." };
   const cartes = $derived.by((): Carte[] => {
-    const { meilleur, decu, intuition } = revelation;
-    const lui: Carte = intuition
-      ? { c: meilleur, titre: "Ton intuition", phrase: `${rangement(meilleur)} C'est lui qui te rapproche le plus.` }
-      : { c: meilleur, titre: decu ? "La surprise" : "Ton bus", phrase: `${rangement(meilleur)} C'est ${decu ? "pourtant " : ""}lui qui te rapproche le plus.` };
+    const { meilleur, decu, intuition, inseparables, rapproche } = revelation;
+    if (inseparables) return [];
+    const bac = (c: Classe<Candidat>) => `${majuscule(rangement(bacs[c.candidat.id]))}.`;
+    const lui: Carte = {
+      c: meilleur,
+      titre: !rapproche ? "Le moins loin" : intuition ? "Ton intuition" : decu ? "La surprise" : "Ton bus",
+      phrase: `${bac(meilleur)} ${!rapproche ? "C'est ce bus qui te laisse le moins loin." : `C'est ${decu && !intuition ? "pourtant " : ""}ce bus qui te rapproche le plus.`}`,
+    };
     if (!decu) return [lui];
-    return [{ c: decu, titre: "Ton coup de cœur", phrase: `${rangement(decu)} ${decu.trajet.arrets > R0 ? "Il est parti dans l'autre sens, vers le terminus." : "Il ne va pas vraiment vers chez toi."}` }, lui];
+    const n = decu.trajet.arrets;
+    return [{ c: decu, titre: majuscule(favori(revelation, "ton")), phrase: `${bac(decu)} ${n > R0 ? OU.loin : n === R0 ? OU.gare : rapproche ? OU.route : ""}`.trim() }, lui];
   });
 </script>
 
+{#if cartes.length}
 <ul class="bilan" class:seul={cartes.length === 1}>
   {#each cartes as { c, titre, phrase }, i (c.candidat.id)}
     {@const avant = bacs[c.candidat.id] ?? "inconnu"}
@@ -46,6 +49,7 @@
     </li>
   {/each}
 </ul>
+{/if}
 
 <style>
   .bilan { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; }

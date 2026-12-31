@@ -1,9 +1,10 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { R0 } from "../lib/calcul";
+  import { de } from "../lib/francais";
   import Photo from "../lib/Photo.svelte";
   import { candidats, positions } from "../lib/donnees";
   import { comparer, type Partie } from "../lib/duo";
-  import { arrets } from "../lib/revelation";
   import Trajet from "./Trajet.svelte";
 
   let { noms, parties, onRecommencer }: {
@@ -20,7 +21,7 @@
 
   let onglet = $state<0 | 1 | 2>(2);
   // Onglets courts à l'écran (prénoms), complets pour les lecteurs d'écran (« Trajet de … »).
-  const ONGLETS = $derived([[ "Trajet de ", noms[0]], ["Trajet de ", noms[1]], ["", "Ensemble"]] as const);
+  const ONGLETS = $derived([[`Trajet ${de(noms[0]).slice(0, -noms[0].length)}`, noms[0]], [`Trajet ${de(noms[1]).slice(0, -noms[1].length)}`, noms[1]], ["", "Ensemble"]] as const);
 
   async function choisir(i: 0 | 1 | 2, auClavier = false) {
     onglet = i;
@@ -36,15 +37,18 @@
     choisir(((onglet + (e.key === "ArrowRight" ? 1 : 2)) % 3) as 0 | 1 | 2, true);
   }
 
+  /** Ici, on parle de deux personnes : pas de « ta porte ». */
+  const arrets = (n: number, zero: string) => (n === 0 ? zero : `${n} arrêt${n > 1 ? "s" : ""}`);
+  const pluriel = (n: number, un: string, des: string) => (n > 1 ? des : un);
   const proximite = (n: number) =>
-    n <= 3 ? "Vos idées sont très proches." : n <= 7 ? "Vous êtes plutôt d'accord." : n <= 12 ? "Vous êtes partagés." : "Vous partez dans des directions opposées.";
+    n <= 3 ? "Vos idées sont très proches." : n <= 7 ? "Vous êtes plutôt d'accord." : n <= 12 ? "Vos avis sont partagés." : "Vous partez dans des directions opposées.";
 </script>
 
 {#snippet jauge(nom: string, d: number)}
   <p class="jauge-personne">
     <span class="nom-personne">{nom}</span>
     <span class="jauge" aria-hidden="true"><span class="repere" style:left="{100 - Math.min(100, (Math.round(d) / 20) * 100)}%"></span></span>
-    <span class="arrets">{arrets(Math.round(d))}</span>
+    <span class="arrets">{arrets(Math.round(d), "devant la porte")}</span>
   </p>
 {/snippet}
 
@@ -59,39 +63,39 @@
     <h1 tabindex="-1">{noms[0]} et {noms[1]}</h1>
     <div class="tableau-arrivee">
       <p class="tete-afficheur" aria-hidden="true">Entre vos deux maisons</p>
-      <p class="chiffre">{arrets(comp.maisons)}</p>
-      <p class="phrase">{proximite(comp.maisons)}</p>
-      <p class="visually-hidden">Sur les {comp.communes} questions auxquelles vous avez répondu tous les deux, vous étiez du même côté sur {comp.accord} et de côtés opposés sur {comp.desaccord}.</p>
+      <p class="chiffre">{comp.communes ? arrets(comp.maisons, "porte à porte") : "?"}</p>
+      <p class="phrase">{comp.communes ? proximite(comp.maisons) : "Vous n'avez répondu à aucune question en commun."}</p>
+      <p class="visually-hidden">Questions en commun : {comp.communes}. Du même côté : {comp.accord}. De côtés opposés : {comp.desaccord}.</p>
       <ul class="tuiles" aria-hidden="true">
-        <li><strong>{comp.communes}</strong> questions en commun</li>
+        <li><strong>{comp.communes}</strong> {pluriel(comp.communes, "question", "questions")} en commun</li>
         <li class="accord"><strong>{comp.accord}</strong> du même côté</li>
         <li class="desaccord"><strong>{comp.desaccord}</strong> de côtés opposés</li>
       </ul>
     </div>
 
-    <h2>Le bus qui vous rapproche tous les deux</h2>
+    <h2>{comp.commun.a < R0 && comp.commun.b < R0 ? "Le bus qui vous rapproche ensemble" : "Le meilleur compromis"}</h2>
     <div class="ticket">
       <p class="qui-commun"><Photo id={commun.id} taille={56} /> <strong>{commun.nom}</strong></p>
       {#each [[noms[0], comp.commun.a], [noms[1], comp.commun.b]] as [nom, d], i (i)}
         {@render jauge(nom as string, d as number)}
       {/each}
     </div>
-    <p class="discret petit">C'est le compromis : le bus qui laisse la personne la plus éloignée de vous deux le moins loin possible de chez elle. Aucun bus ne dépose deux personnes pile devant chez elles.</p>
+    <p class="discret petit">C'est le compromis : parmi vos bus, celui qui laisse la personne la moins bien servie de vous deux le plus près possible de chez elle.{comp.aussiBien ? ` ${comp.aussiBien > 1 ? `${comp.aussiBien} autres bus font` : "Un autre bus fait"} aussi bien, à l'arrêt près.` : ""}</p>
 
     <h2>Tous les bus, pour vous deux</h2>
     <p class="echelle discret petit" aria-hidden="true"><span class="graduations"><span>terminus</span><span>gare</span><span>chez vous</span></span></p>
     <ol class="duo-bus">
-      {#each comp.lignes as l, i (l.id)}
+      {#each comp.lignes as l (l.id)}
         <li class:premier={l.id === comp.commun.id}>
-          <p class="qui-bus"><span class="rang" aria-hidden="true">{i + 1}</span><Photo id={l.id} taille={40} /> <strong>{parId.get(l.id)?.nom}</strong></p>
+          <p class="qui-bus"><span class="rang" aria-hidden="true">{l.rang}</span><Photo id={l.id} taille={40} /> <strong>{parId.get(l.id)?.nom}</strong></p>
           {@render jauge(noms[0], l.a)}
           {@render jauge(noms[1], l.b)}
         </li>
       {/each}
     </ol>
     <p class="rangee fin">
-      <button onclick={() => choisir(0)}>Voir le trajet de {noms[0]}</button>
-      <button onclick={() => choisir(1)}>Voir le trajet de {noms[1]}</button>
+      <button onclick={() => choisir(0)}>Voir le trajet {de(noms[0])}</button>
+      <button onclick={() => choisir(1)}>Voir le trajet {de(noms[1])}</button>
       <button class="discret" onclick={onRecommencer}>Recommencer</button>
     </p>
   </div>

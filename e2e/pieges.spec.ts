@@ -48,7 +48,7 @@ test("le bouton retour revient à l'écran précédent sans rien perdre", async 
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Ta maison est construite" })).toBeVisible();
   await page.goForward();
-  await expect(page.getByRole("heading", { name: "Terminus !" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
 
   // Après « Recommencer », le retour ne rouvre pas un écran vidé.
   await allerAuRecap(page);
@@ -97,10 +97,10 @@ test("à deux : même prénom, onglets au clavier, et changement d'onglet en ple
   await page.getByRole("button", { name: /Version rapide/ }).click();
   await repondreTout(page, 20);
   await page.getByRole("button", { name: "Faire partir les bus" }).click();
-  await expect(page.getByRole("heading", { name: /Passe le téléphone/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Passe la main/ })).toBeVisible();
   // Le retour n'ouvre pas les réponses de la première personne.
   await page.goBack();
-  await expect(page.getByRole("heading", { name: /Passe le téléphone/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Passe la main/ })).toBeVisible();
   await page.getByRole("button", { name: "C'est moi, j'y vais" }).click();
   await classerTout(page);
   await page.getByRole("button", { name: /place aux questions/ }).click();
@@ -120,7 +120,7 @@ test("à deux : même prénom, onglets au clavier, et changement d'onglet en ple
   await page.waitForTimeout(500);
   await expect(page.getByRole("heading", { name: "Le grand départ" })).toBeVisible();
   await page.getByRole("button", { name: "Passer l'animation" }).click();
-  await expect(page.getByRole("heading", { name: "Terminus !" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
   expect(problemes).toEqual([]);
 });
 

@@ -23,7 +23,17 @@ describe("comparer", () => {
     const c = comparer(partie([2, 2, 2, 2]), partie([-2, -2, -2, -2]), ["x", "y", "z"], positions);
     // x : 0 et 20 ; y : 20 et 0 ; z : 10 et 10 → z est le compromis.
     expect(c.commun.id).toBe("z");
-    expect(c.lignes.map(l => l.id)).toEqual(["z", "x", "y"]);
+    expect(c.lignes.map(l => l.id).slice(1).sort()).toEqual(["x", "y"]);
+    expect(c.lignes.map(l => l.rang)).toEqual([1, 2, 2]);
+    expect(c.aussiBien).toBe(0);
+  });
+
+  it("départage les ex-aequo au hasard, jamais par ordre alphabétique, et signale l'égalité", () => {
+    const memes = { x: pos([2, 2, 2, 2]), y: pos([2, 2, 2, 2]) }, moi = partie([2, 2, 2, 2]);
+    const premier = (cles: number[]) => comparer(moi, moi, ["x", "y"], memes, () => cles.shift()!);
+    expect(premier([0.1, 0.9]).commun.id).toBe("x");
+    expect(premier([0.9, 0.1]).commun.id).toBe("y");
+    expect(premier([0.9, 0.1]).aussiBien).toBe(1);
   });
 
   it("ignore les questions passées par l'un des deux", () => {

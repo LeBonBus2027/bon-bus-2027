@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { pas, type Position, type Reponse, type Trajet } from "../lib/calcul";
+  import { pas, R0, type Position, type Reponse, type Trajet } from "../lib/calcul";
   import { questions, type Candidat } from "../lib/donnees";
-  import { BAC, NIVEAUX, type Niveau } from "../lib/niveaux";
+  import { BAC, type Niveau } from "../lib/niveaux";
   import { arrets, VU, type Peinture } from "../lib/revelation";
   import Bus from "../lib/Bus.svelte";
   import Icone from "../lib/Icone.svelte";
@@ -28,7 +28,6 @@
   const TOI: Record<number, string> = { 2: "Tout à fait d'accord", 1: "Plutôt d'accord", 0: "Neutre", [-1]: "Plutôt pas d'accord", [-2]: "Pas du tout d'accord" };
   const LUI: Record<number, string> = { 2: "Tout à fait pour", 1: "Plutôt pour", 0: "Neutre ou nuancé", [-1]: "Plutôt contre", [-2]: "Tout à fait contre" };
   const parId = new Map(questions.map(q => [q.id, q]));
-  const nomBus = (n: Niveau) => NIVEAUX.find(x => x.cle === n)?.bus ?? "";
 
   const lignes = $derived(ordre.map(id => {
     const u = reponses[id] ?? null, p = positions[id] ?? null;
@@ -37,7 +36,7 @@
   const pour = $derived(lignes.filter(l => l.pas > 0).sort((a, b) => b.pas - a.pas));
   const contre = $derived(lignes.filter(l => l.pas < 0).sort((a, b) => a.pas - b.pas));
   const neutres = $derived(lignes.length - pour.length - contre.length);
-  const lieu = $derived(trajet.arrets > 10 ? "Son bus est reparti dans l'autre sens, vers le terminus." : trajet.arrets === 10 ? "Son bus n'a pas bougé de la gare." : "");
+  const lieu = $derived(trajet.arrets > R0 ? "Son bus est parti dans l'autre sens, vers le terminus." : trajet.arrets === R0 ? "Son bus est au même niveau qu'au départ, à la gare." : "");
 
   let titre: HTMLHeadingElement | undefined = $state();
   $effect(() => { void candidat.id; titre?.focus(); });
@@ -46,13 +45,13 @@
 {#snippet ligne(l: (typeof lignes)[number])}
   <li class="question">
     <span class="pas" class:plus={l.pas > 0} class:moins={l.pas < 0}>
-      {l.pas > 0 ? `+${l.pas}` : l.pas < 0 ? `−${-l.pas}` : "0"}<span class="visually-hidden">{l.pas > 0 ? ` : son bus avance de ${l.pas}` : l.pas < 0 ? ` : son bus recule de ${-l.pas}` : " : son bus ne bouge pas"}</span>
+      {l.pas > 0 ? `+${l.pas}` : l.pas < 0 ? `−${-l.pas}` : "0"}<span class="visually-hidden">{l.pas > 0 ? ` : son bus avance de ${l.pas}` : l.pas < 0 ? ` : son bus recule de ${-l.pas}` : " : son bus ne bouge pas"}</span>
     </span>
     <span class="corps">
       <span class="q">{l.texte}</span>
       <span class="avis">
         <span class="avis-toi"><span class="qui">Toi</span> {TOI[l.u ?? 0]}</span>
-        <span class="avis-lui"><span class="qui">Candidat</span> {l.p === null ? "position inconnue" : LUI[l.p]}</span>
+        <span class="avis-lui"><span class="qui">Sa position</span> {l.p === null ? "inconnue" : LUI[l.p]}</span>
       </span>
     </span>
   </li>
@@ -61,7 +60,7 @@
 <section class="explication" aria-labelledby="titre-explication">
   <div class="tete">
     <Photo id={candidat.id} taille={56} />
-    <h2 id="titre-explication" tabindex="-1" bind:this={titre}>Pourquoi <span class="insecable">{candidat.nom}</span> s'arrête à {arrets(trajet.arrets)}</h2>
+    <h2 id="titre-explication" tabindex="-1" bind:this={titre}>Pourquoi <span class="insecable">{candidat.nom}</span> s'arrête {trajet.arrets === 0 ? "" : "à "}{arrets(trajet.arrets)}</h2>
     <button class="discret fermer" onclick={onFermer} aria-label="Fermer l'explication"><Icone nom="croix" /></button>
   </div>
 
@@ -70,11 +69,11 @@
     <span class="jauge" aria-hidden="true"><span class="repere" style:left="{100 - Math.min(100, (trajet.distance / 20) * 100)}%"></span></span>
     <p class="peinture">
       <span class="bus" aria-hidden="true"><svg viewBox="-34 -8 240 112"><Bus niveau={bac} /></svg><Icone nom="fleche" taille={18} /><svg viewBox="-34 -8 240 112"><Bus niveau={apres} /></svg></span>
-      <span>Tu l'avais mis dans le bac « {BAC[bac]} » ({nomBus(bac).toLowerCase()}). Peinture grattée, pour toi c'est en réalité <strong>{VU[apres]}</strong>. {lieu}</span>
+      <span>Au départ, tu voyais <strong>{VU[bac]}</strong> (bac « {BAC[bac]} »). Peinture grattée, c'est {apres === bac ? "bien" : "en réalité"} <strong>{VU[apres]}</strong> pour toi. {lieu}{trajet.incomplet ? " Sa position est inconnue sur beaucoup de tes questions : ce résultat est à prendre avec prudence." : ""}</span>
     </p>
   </div>
 
-  <p class="bilan-texte">Sur tes {lignes.length} réponses, son bus a avancé sur {pour.length}, reculé sur {contre.length} et n'a pas bougé sur {neutres}.</p>
+  <p class="bilan-texte">Sur tes {lignes.length} réponses, son bus a avancé {pour.length} fois, reculé {contre.length} fois et n'a pas bougé {neutres} fois.</p>
   <ul class="tuiles" aria-hidden="true">
     <li class="tuile plus"><strong>{pour.length}</strong> fois en avant</li>
     <li class="tuile moins"><strong>{contre.length}</strong> fois en arrière</li>

@@ -53,11 +53,11 @@
 </div>
 
 {#if duo}
-  <form class="boite duo" {@attach montrer} onsubmit={ev => { ev.preventDefault(); onCommencer([propre(nom1, "Joueur 1"), propre(nom2, "Joueur 2")]); }}>
-    <p><strong>Idéal en famille ou entre amis.</strong> Chacun range les candidats et répond de son côté, sur ce téléphone, puis on compare vos deux trajets.</p>
-    <label>Premier prénom <input bind:value={nom1} maxlength="24" placeholder="Joueur 1" autocomplete="off" /></label>
-    <label>Second prénom <input bind:value={nom2} maxlength="24" placeholder="Joueur 2" autocomplete="off" /></label>
-    <p class="discret petit">Les prénoms restent sur ce téléphone et disparaissent à la fermeture de la page.</p>
+  <form class="boite duo" {@attach montrer} onsubmit={ev => { ev.preventDefault(); onCommencer([propre(nom1, "Personne 1"), propre(nom2, "Personne 2")]); }}>
+    <p><strong>Idéal en famille ou entre amis.</strong> Chaque personne range les candidats et répond à son tour, sur cet appareil, puis on compare vos deux trajets.</p>
+    <label>Premier prénom <input bind:value={nom1} maxlength="24" placeholder="Personne 1" autocomplete="off" /></label>
+    <label>Second prénom <input bind:value={nom2} maxlength="24" placeholder="Personne 2" autocomplete="off" /></label>
+    <p class="discret petit">Les prénoms restent sur cet appareil et disparaissent à la fermeture de la page.</p>
     <button class="principal" type="submit">Commencer à deux</button>
   </form>
 {/if}
@@ -70,7 +70,7 @@
   <!-- Pas de bande-annonce : le jeu se comprend sans. -->
 {/await}
 
-<p class="prive"><Icone nom="cadenas" taille={26} /> <span>Rien n'est enregistré : tout se passe dans ton navigateur et disparaît quand tu fermes la page. Pas de compte, pas de cookie, pas de pub.</span></p>
+<p class="prive"><Icone nom="cadenas" taille={26} /> <span>Rien n'est enregistré : tout se passe dans ton navigateur et disparaît quand tu fermes la page. Pas de compte, pas de cookie, pas de pub.</span></p>
 
 <style>
   /* La ville occupe tout le premier écran, d'un bord à l'autre ; le titre est posé dans le ciel. */

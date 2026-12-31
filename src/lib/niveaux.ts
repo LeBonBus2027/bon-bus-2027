@@ -1,4 +1,4 @@
-/** Les 5 bacs du classement + « je ne le connais pas » : 6 niveaux de bus (cahier des charges, section 2). */
+/** Les 5 bacs du classement + « je ne connais pas » : 6 niveaux de bus (cahier des charges, section 2). */
 export type Niveau = "adore" | "bien" | "bof" | "pas" | "jamais" | "inconnu";
 
 export const NIVEAUX: readonly { cle: Niveau; bac: string; bus: string }[] = [
@@ -7,7 +7,7 @@ export const NIVEAUX: readonly { cle: Niveau; bac: string; bus: string }[] = [
   { cle: "bof", bac: "Bof", bus: "Bus correct" },
   { cle: "pas", bac: "Plutôt pas", bus: "Bus cabossé" },
   { cle: "jamais", bac: "Jamais", bus: "Épave" },
-  { cle: "inconnu", bac: "Je ne le connais pas", bus: "Bus gris" },
+  { cle: "inconnu", bac: "Je ne connais pas", bus: "Bus gris" },
 ];
 
 export const BAC: Record<Niveau, string> = Object.fromEntries(NIVEAUX.map(n => [n.cle, n.bac])) as Record<Niveau, string>;
