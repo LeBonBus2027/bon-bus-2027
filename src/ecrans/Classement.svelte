@@ -21,6 +21,9 @@
   const presents = $derived(new Set(ordre.map(c => c.id)));
   const autres = $derived(candidats.filter(c => !presents.has(c.id)).sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
   let titre: HTMLHeadingElement | undefined = $state();
+  /** D'où arrive le candidat : de la droite en avançant, de la gauche en revenant (rien au premier affichage : l'écran entier arrive déjà). */
+  let sens = $state<"" | "avance" | "recule">("");
+  function revenir(vers: number) { sens = "recule"; index = vers; }
 
   // Le portrait suivant est prêt avant qu'on y arrive.
   $effect(() => { const url = urlPhoto(ordre[index + 1]?.id ?? ""); if (url) new Image().src = url; });
@@ -29,6 +32,7 @@
     // Second appui d'un double appui : il rangerait le candidat suivant sans qu'on l'ait vu.
     if (!courant || ev.detail > 1) return;
     bacs[courant.id] = niveau;
+    sens = "avance";
     // Après une modification depuis le récapitulatif, on y retourne directement.
     const suivant = ordre.findIndex((c, i) => i > index && !(c.id in bacs));
     index = suivant === -1 ? ordre.length : suivant;
@@ -40,6 +44,7 @@
   function ajouter() {
     const nouveaux = autres.filter(c => coches.includes(c.id));
     if (!nouveaux.length) return;
+    sens = "avance";
     index = ordre.length;
     ordre.push(...nouveaux);
     coches = [];
@@ -53,7 +58,7 @@
       <p class="compteur" aria-live="polite">Candidat {index + 1} sur {ordre.length}</p>
       <div class="arrets" aria-hidden="true">{#each ordre as c, i (c.id)}<span class:fait={i < index} class:ici={i === index}></span>{/each}</div>
       {#key courant.id}
-      <div class="identite">
+      <div class="identite {sens}">
         <Photo id={courant.id} taille={208} />
         <div>
           <h1 tabindex="-1" bind:this={titre}>{courant.nom}</h1>
@@ -74,7 +79,7 @@
         {/each}
       </div>
       {#if index > 0}
-        <p><button class="discret precedent" onclick={() => (index -= 1)}><Icone nom="retour" /> Revenir au précédent</button></p>
+        <p><button class="discret precedent" onclick={() => revenir(index - 1)}><Icone nom="retour" /> Revenir au précédent</button></p>
       {/if}
       {#if index === 0 && Object.keys(bacs).length === 0}
         {#if enSilence}
@@ -98,7 +103,7 @@
       <ul class="gare">
         {#each dedans as c (c.id)}
           <li>
-            <button onclick={() => (index = ordre.indexOf(c))}>
+            <button onclick={() => revenir(ordre.indexOf(c))}>
               <Photo id={c.id} taille={52} />
               <span>{c.nom}</span><span class="visually-hidden">, bac « {BAC[n.cle]} » : modifier</span>
               <svg viewBox="-20 -8 230 104" aria-hidden="true"><Bus niveau={n.cle} /></svg>
@@ -150,8 +155,9 @@
   .arrets .fait::after { background: var(--encre); border-color: var(--encre); }
   .arrets .ici::after { background: var(--jaune); border-color: var(--encre); transform: scale(1.3); }
 
-  .identite { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; animation: monte 0.38s var(--sortie) both; }
-  @keyframes monte { from { opacity: 0; transform: translateX(26px); } }
+  .identite { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+  .identite.avance { animation: avance 0.38s var(--sortie); }
+  .identite.recule { animation: recule 0.38s var(--sortie); }
   .identite :global(.photo) { max-width: 27vw; max-height: 27vw; }
   .identite h1 { margin: 0 0 6px; font-size: clamp(40px, 11vw, 64px); line-height: 0.9; }
   .identite p { margin: 0; line-height: 1.3; }
@@ -194,5 +200,5 @@
   .ajout input { width: 24px; height: 24px; margin: 0; flex: none; }
   .ajouter { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
   .suite { margin-top: 24px; }
-  @media (prefers-reduced-motion: reduce) { .identite { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .identite.avance, .identite.recule { animation: none; } }
 </style>

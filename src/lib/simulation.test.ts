@@ -8,7 +8,7 @@ import { classer, pas, R0, trajet, type Classe, type Reponse, type Valeur } from
 import { candidats, positions, questions, type Candidat } from "./donnees";
 import { ORDRE_BEAUTE, type Niveau } from "./niveaux";
 import { effet, favori, majuscule, peintures, reveler, type Peinture } from "./revelation";
-import { lignesPartage, lignesTicket } from "./partage";
+import { accroche, lignesPartage, lignesTicket, trajetAPartager } from "./partage";
 
 /** Générateur pseudo-aléatoire à graine (mulberry32) : les simulations sont rejouables. */
 function graine(n: number) {
@@ -119,6 +119,31 @@ describe(`simulations (${N} parcours)`, () => {
 });
 
 describe(`partage (${N} parcours)`, () => {
+  it("l'accroche ne nomme personne et ne dit que ce que les arrêts montrent ; le message tient sur X", () => {
+    const vues = new Set<string>();
+    let plusLong = "";
+    for (const { i, p } of simulations) {
+      const r = reveler(p.classement, p.bacs, () => 0.5), a = accroche(r, p.bacs), ctx = `parcours ${i} : ${a}`;
+      const nm = r.meilleur.trajet.arrets, bac = p.bacs[r.meilleur.candidat.id]!;
+      vues.add(a);
+      for (const c of p.classement) expect(a, ctx).not.toContain(c.candidat.nom);
+      if (/pied/.test(a)) expect(nm, ctx).toBeGreaterThanOrEqual(R0);
+      else if (!/Égalité/.test(a)) expect(nm, ctx).toBeLessThan(R0);
+      if (/vu juste/.test(a)) expect(["adore", "bien"], ctx).toContain(bac);
+      if (/tout faux/.test(a)) expect(["pas", "jamais"], ctx).toContain(bac);
+      if (/panne|calé/.test(a)) expect(effet(p.bacs[r.decu!.candidat.id]!, r.peinture[r.decu!.candidat.id]!), ctx).toBe(/panne/.test(a) ? "panne" : "cale");
+      if (/plus près|tout faux|panne|calé|moitié/.test(a)) expect(r.decu!.trajet.arrets, ctx).toBeGreaterThan(nm);
+      const partage = trajetAPartager(r, p.bacs);
+      for (const noms of [false, true]) {
+        const texte = `${partage.texte(noms)} ${partage.appel} #LeBonBus2027`;
+        if (texte.length > plusLong.length) plusLong = texte;
+        expect(texte + partage.description(noms), ctx).not.toMatch(/undefined|  |\(\)/);
+        expect(partage.bus.length, ctx).toBeGreaterThan(0);
+      }
+    }
+    expect(vues.size).toBeGreaterThanOrEqual(12);
+    expect(plusLong.length + 1 + 23, plusLong).toBeLessThanOrEqual(280);   // X compte 23 signes pour un lien
+  });
   it("le texte et le ticket disent la même chose que le diaporama : coup de cœur, bus réel, effet", () => {
     for (const { i, p } of simulations) {
       const r = reveler(p.classement, p.bacs, () => 0.5);
@@ -137,7 +162,8 @@ describe(`partage (${N} parcours)`, () => {
         if (r.decu) expect(ticket[0], ctx).toMatchObject({ titre: majuscule(favori(r, "mon")), arrets: r.decu.trajet.arrets });
         for (const l of ticket) {
           expect(l.nom === undefined, ctx).toBe(!avecNoms || r.inseparables);
-          expect(l.effet, ctx).toBe(effet(l.avant, l.apres as Peinture));
+          expect(l.avant === undefined, ctx).toBe(r.inseparables);
+          if (l.avant) expect(l.effet, ctx).toBe(effet(l.avant, l.apres as Peinture));
         }
       }
     }

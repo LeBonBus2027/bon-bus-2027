@@ -3,8 +3,9 @@
   import type { Classe } from "../lib/calcul";
   import type { Candidat } from "../lib/donnees";
   import { BAC, NIVEAUX, type Niveau } from "../lib/niveaux";
-  import { arrets, morale, rangAffiche, type Revelation } from "../lib/revelation";
+  import { arrets, arretsCourts, morale, rangAffiche, type Revelation } from "../lib/revelation";
   import { de } from "../lib/francais";
+  import { trajetAPartager } from "../lib/partage";
   import Bus from "../lib/Bus.svelte";
   import Icone from "../lib/Icone.svelte";
   import Photo from "../lib/Photo.svelte";
@@ -12,9 +13,9 @@
   import Partage from "./Partage.svelte";
 
   /*
-   * Page récap, qui ne répète pas le diaporama (on peut le revoir d'un bouton) :
-   * 1. le verdict (afficheur, message, morale) ; 2. l'appel à voter ; 3. le partage, replié ;
-   * 4. le détail bus par bus ; 5. pour aller plus loin ; 6. recommencer.
+   * Page récap, qui ne répète pas le diaporama (on peut tout revoir d'un bouton) :
+   * 1. le verdict (afficheur, message, morale) ; à côté, le partage ; 2. l'appel à voter ;
+   * 3. le détail bus par bus ; 4. pour aller plus loin ; 5. recommencer.
    */
   let { revelation, classement, bacs, horsSelection, onPourquoi, onRecommencer, onRevoir, onAffiner, restantes = 0, outils }: {
     revelation: Revelation;
@@ -30,33 +31,29 @@
     /** Outils interactifs (priorités, rétroviseur), dans « Pour aller plus loin ». */
     outils?: Snippet;
     onRecommencer: () => void;
-    /** Relance le diaporama de fin (afficheur, peinture grattée, morale, partage). */
-    onRevoir: () => void;
+    /** Rejoue toute la révélation : le grattage, puis le diaporama. */
+    onRevoir: (ev: MouseEvent) => void;
   } = $props();
 
 </script>
 
 <h2 id="titre-recap" class="recap" tabindex="-1">Ton récap</h2>
 <div class="verdict">
-  <div>
+  <div class="resultat">
     <Afficheur podium={revelation.podium} total={classement.length} />
     <p class="message">{revelation.message}</p>
     <p class="morale"><span>{morale(revelation)}</span></p>
-    <p><button class="revoir" onclick={onRevoir}>Revoir le diaporama</button></p>
+    <p><button class="revoir" onclick={onRevoir}><Icone nom="rejouer" /> Revoir la révélation</button></p>
   </div>
 
   <!-- Le partage, à côté du verdict : c'est le moment où l'on a envie de le montrer. -->
-  <section class="partage-vedette" aria-labelledby="titre-partage">
-    <h2 id="titre-partage">Partage ton ticket</h2>
-    <p class="accroche">Tes proches devinent-ils quel bus te ramène chez toi ? Envoie-leur ton ticket.</p>
-    <Partage {revelation} {bacs} titre={false} vedette />
-  </section>
-</div>
+  <div class="partage"><Partage contenu={trajetAPartager(revelation, bacs)} vedette /></div>
 
-<div class="conduis">
-  <h2>Maintenant, c'est toi qui conduis</h2>
-  <p>Ton vote, c'est une voix de plus dans le bus qui te rapproche le plus. Avant tout, vérifie ton inscription sur les listes électorales : ça prend deux minutes.</p>
-  <p><a class="bouton" href="https://www.service-public.fr/particuliers/vosdroits/R51788" target="_blank" rel="noopener noreferrer">Vérifier mon inscription</a></p>
+  <div class="conduis">
+    <h2>Maintenant, c'est toi qui conduis</h2>
+    <p>Ton vote, c'est une voix de plus dans le bus qui te rapproche le plus. Avant tout, vérifie ton inscription sur les listes électorales : ça prend deux minutes.</p>
+    <p><a class="bouton" href="https://www.service-public.fr/particuliers/vosdroits/R51788" target="_blank" rel="noopener noreferrer">Vérifier mon inscription</a></p>
+  </div>
 </div>
 
 <h2>Tes bus</h2>
@@ -73,7 +70,7 @@
         <a class="nom" href={c.candidat.url_source} target="_blank" rel="noopener noreferrer">{c.candidat.nom}</a>
         <span class="parti">{c.candidat.parti}</span>
       </span>
-      <span class="distance">{arrets(c.trajet.arrets)}{#if c.trajet.incomplet}<span class="incomplet"> (position incomplète)</span>{/if}</span>
+      <span class="distance">{arretsCourts(c.trajet.arrets)}{#if c.trajet.incomplet}<span class="incomplet"> (position incomplète)</span>{/if}</span>
       <span class="jauge" aria-hidden="true"><span class="repere" style:left="{100 - Math.min(100, (c.trajet.distance / 20) * 100)}%"></span></span>
       <span class="peintures">
         <svg viewBox="-34 -8 240 112" aria-hidden="true"><Bus niveau={avant} /></svg><Icone nom="fleche" taille={16} /><svg viewBox="-34 -8 240 112" aria-hidden="true"><Bus niveau={apres} /></svg>
@@ -113,6 +110,7 @@
   .recap { margin: 28px 0 14px; font-size: clamp(38px, 9vw, 56px); }
   .recap:focus { outline: none; }
   .message { font-size: 20px; font-weight: 600; line-height: 1.4; }
+  .revoir { display: inline-flex; align-items: center; gap: 8px; }
   .verdict { display: grid; gap: 20px; }
   /* « Tes bus » : une ligne par bus. Rang, photo, nom ; distance en grand ; jauge terminus → gare → porte ; peintures. */
   .tes-bus { list-style: none; padding: 0; margin: 0; background: var(--carte); border-radius: 18px; box-shadow: var(--ombre); overflow: hidden; }
@@ -151,22 +149,20 @@
     .bacs { flex-basis: 100%; }
     .pourquoi { padding-inline: 12px; align-self: start; }
   }
-  .conduis { margin: 28px 0 44px; padding: 26px 22px; border-radius: 20px; background: var(--jaune); color: var(--marque); }
+  .conduis { padding: 26px 22px; border-radius: 20px; background: var(--jaune); color: var(--marque); }
   .conduis h2 { margin: 0 0 8px; }
-  .conduis p { max-width: 44em; }
   .conduis p:last-child { margin: 16px 0 0; }
   .affiner { margin: 0 0 10px; padding: 20px; }
   .affiner h3 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
   .affiner p:last-child { margin-bottom: 0; }
   .recommencer { margin-top: 24px; }
-  /* Partage mis en avant, sur bleu nuit comme l'afficheur des bus. */
-  .partage-vedette { padding: 24px 20px; border-radius: 20px; background: var(--marque); color: #fff; }
-  .partage-vedette h2 { margin: 0 0 6px; }
-  .accroche { margin: 0 0 16px; line-height: 1.4; }
   .bouton { display: inline-flex; align-items: center; min-height: 54px; padding: 10px 24px; border-radius: 12px; background: var(--marque); color: #fff; text-decoration: none; font-weight: 800; font-size: 19px; }
   @media (min-width: 860px) {
-    .verdict { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
-    .conduis { padding: 36px 40px; }
+    /* L'appel à voter prend la place libre sous le verdict, jusqu'en bas du partage. */
+    .verdict { grid-template: "resultat partage" auto "vote partage" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 20px 36px; }
+    .partage { grid-area: partage; }
+    .conduis { grid-area: vote; display: grid; align-content: center; padding: 30px 32px; }
+    .conduis h2 { font-size: 54px; line-height: 0.92; }
   }
   .sous-liste { margin-top: 12px; }
 </style>

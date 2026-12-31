@@ -43,6 +43,7 @@ export async function auditAccessibilite(page: Page, ecran: string) {
 export async function classerTout(page: Page) {
   const bacs = ["J'adore", "Plutôt bien", "Bof", "Plutôt pas", "Jamais", "Je ne connais pas"];
   const groupe = page.getByRole("group", { name: /Ton ressenti/ });
+  await groupe.waitFor();   // le temps que le voile du départ passe
   for (let i = 0; await groupe.isVisible(); i++) {
     await groupe.getByRole("button", { name: bacs[i % bacs.length] }).click();
   }
@@ -55,6 +56,25 @@ export async function repondreTout(page: Page, nb: number) {
   for (let i = 0; i < nb; i++) {
     await page.getByRole("group", { name: "Ta réponse" }).getByRole("button", { name: reponses[(i * 3) % 5], exact: true }).click();
   }
+}
+
+/** Le grand moment, en plein écran : gratte un ou deux bus avec le bouton, jusqu'au début du bilan. Rend le verdict et le nom de chaque bus gratté. */
+export async function gratterTout(page: Page) {
+  const boite = page.locator("dialog.grattage"), gratter = boite.getByRole("button", { name: "Gratter la peinture" });
+  const suivant = boite.getByRole("button", { name: "Au bus suivant" }), finir = boite.getByRole("button", { name: "Voir toutes les arrivées" });
+  const lire = async () => ({ verdict: await boite.locator("h2").innerText(), nom: await boite.locator(".qui strong").innerText() });
+  await gratter.click();
+  await expect(suivant.or(finir)).toBeVisible();
+  const vus = [await lire()];
+  if (await suivant.isVisible()) {
+    await suivant.click();
+    await gratter.click();
+    await expect(finir).toBeVisible();
+    vus.push(await lire());
+  }
+  await finir.click();
+  await expect(page.getByRole("heading", { name: "Tout le monde descend" })).toBeFocused();
+  return vus;
 }
 
 /** Saute le diaporama de fin pour arriver directement sur la page récap. */

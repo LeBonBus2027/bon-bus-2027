@@ -37,7 +37,8 @@
 <details>
 <summary>Les ex-aequo et les effets</summary>
 <p>Deux bus au même nombre d'arrêts ont la même peinture : tous de luxe s'ils sont en tête, tous épaves s'ils sont en queue, sinon celle du milieu de leur groupe. Si tous tes bus sont au même arrêt, rien ne les distingue : ils deviennent tous des bus corrects.</p>
-<p>Un bus que tu adorais et qui arrive premier brille ; un bus qui perd trois niveaux ou plus tombe en panne.</p>
+<p>Tu grattes d'abord ton favori, s'il s'est arrêté plus loin, puis le bus qui s'arrête le plus près. La fête n'a lieu que s'il te rapproche vraiment de chez toi.</p>
+<p>L'animation dépend seulement de l'écart entre ton ressenti et la peinture d'arrivée, avec les mêmes seuils pour tous. Un bus qui perd trois niveaux ou plus se couvre de boue et tombe en panne ; un ou deux, il cale dans la poussière. Un bus qui en gagne fait un bond, et un bus que tu adorais et qui arrive premier brille.</p>
 </details>
 </section>
 

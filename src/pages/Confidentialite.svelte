@@ -33,7 +33,7 @@
   <li><h3>Aucun compte</h3><p>Rien à créer, aucune base de données. À deux, les prénoms que tu saisis restent dans la page et disparaissent avec elle.</p></li>
   <li><h3>Aucun cookie</h3><p>Ni publicitaire, ni de mesure d'audience. C'est pour ça qu'il n'y a pas de bandeau.</p></li>
   <li><h3>Aucun service tiers</h3><p>Pas de police d'écriture externe, pas de statistiques, aucun script de réseau social. Ton navigateur ne contacte que notre hébergeur.</p></li>
-  <li><h3>Un partage choisi</h3><p>L'image est fabriquée dans ton navigateur, sans nom de candidat par défaut. Les boutons sont de simples liens : le réseau n'est contacté que si tu cliques.</p></li>
+  <li><h3>Un partage choisi</h3><p>L'image est fabriquée dans ton navigateur, sans nom de candidat ni prénom par défaut. Les boutons sont de simples liens : le réseau n'est contacté que si tu cliques.</p></li>
   <li><h3>Un lien neutre</h3><p>Le lien partagé mène à la page d'accueil, jamais à ton résultat.</p></li>
   <li><h3>Un historique discret</h3><p>Pour que le bouton « retour » fonctionne, ton onglet retient le nom de l'écran affiché, jamais tes réponses.</p></li>
 </ul>

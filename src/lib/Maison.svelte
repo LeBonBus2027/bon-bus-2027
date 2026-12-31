@@ -62,7 +62,7 @@
 {/if}
 
 <style>
-  .pose { transform-box: fill-box; transform-origin: 50% 100%; animation: pose 0.45s cubic-bezier(0.34, 1.4, 0.5, 1) both; }
+  .pose { transform-box: fill-box; transform-origin: 50% 100%; animation: pose 0.45s var(--rebond) backwards; }
   @keyframes pose { from { transform: translateY(-14px) scale(0.96); opacity: 0; } }
   .fumee { opacity: 0.8; }
   @media (prefers-reduced-motion: reduce) { .pose { animation: none; } }

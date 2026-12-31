@@ -20,12 +20,12 @@ Les candidats sont des bus, tes idées sont ta maison. Aucun bus ne te dépose p
 1. **Tu ranges les candidats à l'instinct** : autocar de luxe, bus correct ou épave. C'est ton ressenti de départ, il habille les bus.
 2. **Tu réponds aux questions** : 20 tirées au hasard (2 à 3 minutes) ou les 100 (10 minutes). Chaque réponse pose une brique de ta maison.
 3. **Les bus partent de la gare** et s'arrêtent plus ou moins près de chez toi, selon les positions réelles des candidats.
-4. **On gratte la peinture** : le site montre l'écart entre ce que tu pensais d'un candidat et ce qu'il propose vraiment.
-5. **Tu partages ton ticket**, sans les noms si tu veux : il donne envie d'essayer sans dévoiler tes préférences.
+4. **On gratte la peinture**, en plein écran : d'abord ton favori, s'il s'est arrêté plus loin, puis le bus qui te rapproche le plus. Chaque bus prend l'apparence de son rang, et l'écart avec ton ressenti saute aux yeux.
+5. **Tu partages ton ticket**, sans aucun nom par défaut : il donne envie d'essayer sans dévoiler tes préférences.
 
 Sous chaque question, le bouton **« De quoi parle-t-on ? »** ouvre une explication en quatre volets : le contexte, les preuves, ce qu'il faut savoir aussi et ce qui reste un choix de valeurs.
 
-Le mode **« À deux »** permet de faire le trajet à deux sur le même appareil, puis de comparer.
+Le mode **« À deux »** permet de faire le trajet à deux sur le même appareil, puis de comparer et de partager le nombre d'arrêts qui séparent vos deux maisons.
 
 ## Nos principes
 

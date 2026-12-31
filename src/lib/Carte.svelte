@@ -40,9 +40,10 @@
 
   $effect(() => {
     if (!cadre) return;
-    const mesurer = () => { const l = cadre!.clientWidth, h = cadre!.clientHeight; if (l !== taille.l || h !== taille.h) taille = { l, h }; };
+    const mesurer = () => { const l = cadre?.clientWidth ?? 0, h = cadre?.clientHeight ?? 0; if (l !== taille.l || h !== taille.h) taille = { l, h }; };
     mesurer();
-    const obs = new ResizeObserver(mesurer);
+    // À l'image suivante : changer la mise en page pendant la mesure ferait signaler une boucle par le navigateur.
+    const obs = new ResizeObserver(() => requestAnimationFrame(mesurer));
     obs.observe(cadre);
     return () => obs.disconnect();
   });
@@ -262,7 +263,7 @@
   .interactive .bus, .interactive .etiquette { cursor: pointer; }
   .bus.attenue { opacity: 0.45; }
   /* Changement d'apparence d'un bus (peinture grattée) : petit « pouf » de transformation. */
-  .mue { transform-box: fill-box; transform-origin: 50% 80%; animation: mue 0.6s cubic-bezier(0.34, 1.5, 0.5, 1); }
+  .mue { transform-box: fill-box; transform-origin: 50% 80%; animation: mue 0.6s var(--rebond); }
   @keyframes mue { 0% { transform: scale(0.7); opacity: 0; } }
   .panne { transform: rotate(3deg) translateY(4px); }
   .fumee { opacity: 0; transform-box: fill-box; transform-origin: center; animation: fume 1.9s ease-out 4 both; }

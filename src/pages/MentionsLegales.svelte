@@ -17,7 +17,7 @@
 <section>
 <h2>Hébergeur</h2>
 <div>
-<p>Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis. Téléphone : +1 650 319 8930.</p>
+<p>Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis. Téléphone : +1&nbsp;650&nbsp;319&nbsp;8930.</p>
 </div>
 </section>
 <section>

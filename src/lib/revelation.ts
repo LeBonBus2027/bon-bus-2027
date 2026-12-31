@@ -55,11 +55,13 @@ export const VU: Record<Niveau, string> = {
 };
 
 export const arrets = (n: number) => (n === 0 ? "pile devant ta porte" : `${n} arrêt${n > 1 ? "s" : ""}`);
+/** Pour les afficheurs et les colonnes étroites : « 9 arrêts », « à ta porte ». */
+export const arretsCourts = (n: number) => (n === 0 ? "à ta porte" : arrets(n));
 /** « s'arrête à 9 arrêts de chez toi », « s'arrête pile devant ta porte ». */
 export const sarrete = (n: number) => (n === 0 ? `s'arrête ${arrets(0)}` : `s'arrête à ${arrets(n)} de chez toi`);
 
 /** Le bac de départ, sans accord : on ne connaît pas le genre des candidats, et on ne le devine pas. */
-export const rangement = (niveau: Niveau | undefined) =>
+const rangement = (niveau: Niveau | undefined) =>
   (!niveau || niveau === "inconnu" ? "un bus que tu ne connaissais pas" : `dans ton bac « ${BAC[niveau]} »`);
 
 /** « coup de cœur » seulement pour « J'adore » ; pour « Plutôt bien », « bus préféré ». Au pluriel quand il y en a plusieurs. */

@@ -73,7 +73,7 @@
     </p>
   </div>
 
-  <p class="bilan-texte">Sur tes {lignes.length} réponses, son bus a avancé {pour.length} fois, reculé {contre.length} fois et n'a pas bougé {neutres} fois.</p>
+  <p class="visually-hidden">Sur tes {lignes.length} réponses, son bus a avancé {pour.length} fois, reculé {contre.length} fois et n'a pas bougé {neutres} fois.</p>
   <ul class="tuiles" aria-hidden="true">
     <li class="tuile plus"><strong>{pour.length}</strong> fois en avant</li>
     <li class="tuile moins"><strong>{contre.length}</strong> fois en arrière</li>
@@ -119,7 +119,6 @@
   .bus { display: inline-flex; align-items: center; gap: 6px; flex: none; }
   .bus > :global(svg[viewBox^="-34"]) { width: 84px; height: auto; }
 
-  .bilan-texte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .tuiles { list-style: none; padding: 14px 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 32px; border-block: 1px solid var(--trait); }
   .tuile { display: flex; align-items: baseline; gap: 8px; line-height: 1.2; }
   .tuile strong { font-family: var(--titre); font-size: 34px; font-weight: 850; line-height: 1; }

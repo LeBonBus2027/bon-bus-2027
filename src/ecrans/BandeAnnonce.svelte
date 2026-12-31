@@ -269,7 +269,7 @@
   .garage li { width: 32%; padding: 0 1cqw; border: solid var(--boiserie); border-width: 0 0.6cqw 0.6cqw; margin-inline: -0.3cqw; }
   .garage li.actif { border-color: var(--jaune); position: relative; }
   .garage svg { display: block; width: 100%; height: auto; }
-  .mue { transform-box: fill-box; transform-origin: center; animation: mue 0.6s cubic-bezier(0.34, 1.5, 0.5, 1); }
+  .mue { transform-box: fill-box; transform-origin: center; animation: mue 0.6s var(--rebond); }
   @keyframes mue { 0% { transform: scale(0.7); opacity: 0; } }
 
   /* 3. Les questions, et la maison qui se construit. */

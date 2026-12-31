@@ -32,10 +32,13 @@
   // La bande-annonce (carte, bus animés) arrive à part : le bouton « C'est parti » ne l'attend pas.
   const bandeAnnonce = import("./BandeAnnonce.svelte");
   let partir: HTMLButtonElement | undefined = $state();
+  /** On est parti : le bus démarre. */
+  let depart = $state(false);
+  function commencer(noms: [string, string] | null) { depart = true; onCommencer(noms); }
 </script>
 
 <div class="hero">
-  <Rue bus="adore" voyage cadre="droite" />
+  <Rue bus="adore" voyage {depart} cadre="droite" />
   <div class="titre">
     <div class="haut">
       <p>Présidentielle 2027</p>
@@ -45,7 +48,7 @@
     <h1 tabindex="-1">Quel bus te ramène chez toi&nbsp;?</h1>
     <p class="chapo">Range les candidats, réponds aux questions, et regarde quel bus s'arrête vraiment le plus près de ta porte.</p>
     <div class="actions">
-      <button class="principal" bind:this={partir} onclick={() => onCommencer(null)}>C'est parti</button>
+      <button class="principal" bind:this={partir} onclick={() => commencer(null)}>C'est parti</button>
       <button class="second" onclick={() => (duo = !duo)} aria-expanded={duo}>À deux</button>
       <span class="duree">5 minutes environ</span>
     </div>
@@ -53,7 +56,7 @@
 </div>
 
 {#if duo}
-  <form class="boite duo" {@attach montrer} onsubmit={ev => { ev.preventDefault(); onCommencer([propre(nom1, "Personne 1"), propre(nom2, "Personne 2")]); }}>
+  <form class="boite duo" {@attach montrer} onsubmit={ev => { ev.preventDefault(); commencer([propre(nom1, "Personne 1"), propre(nom2, "Personne 2")]); }}>
     <p><strong>Idéal en famille ou entre amis.</strong> Chaque personne range les candidats et répond à son tour, sur cet appareil, puis on compare vos deux trajets.</p>
     <label>Premier prénom <input bind:value={nom1} maxlength="24" placeholder="Personne 1" autocomplete="off" /></label>
     <label>Second prénom <input bind:value={nom2} maxlength="24" placeholder="Personne 2" autocomplete="off" /></label>

@@ -14,15 +14,20 @@
   import { rejeu, reveler } from "../lib/revelation";
   import { aPied, GARE, lignes, MAISON, positionBus, px } from "../lib/ville";
   import Diaporama from "./Diaporama.svelte";
+  import Grattage from "./Grattage.svelte";
   import Explication from "./Explication.svelte";
   import Priorites from "./Priorites.svelte";
   import Resultats from "./Resultats.svelte";
   import Retroviseur from "./Retroviseur.svelte";
 
-  let { bacs, reponses, ordre, onRecommencer, onAffiner }: {
+  let { bacs, reponses, ordre, dejaVu = false, onVu, onRecommencer, onAffiner }: {
     bacs: Record<string, Niveau>;
     reponses: Record<string, Reponse>;
     ordre: string[];
+    /** À deux : ce trajet a déjà été regardé, on arrive directement au récap. */
+    dejaVu?: boolean;
+    /** Prévient que le récap est atteint. */
+    onVu?: () => void;
     onRecommencer: () => void;
     /** Reçoit les 10 questions choisies pour départager les bus les plus proches. */
     onAffiner?: (ids: string[]) => void;
@@ -35,6 +40,8 @@
   const MIN_ZOOM = PORTRAIT ? 380 : 620;
   const MIN_SUIVI = PORTRAIT ? 440 : 620;
   const TAILLE_BUS = PORTRAIT ? 0.5 : 0.46;
+  /** Grossissement des pancartes « gare » et « chez toi ». */
+  const REPERE = PORTRAIT ? 0.7 : 0.85;
   const LIGNES = lignes(candidats.map(c => c.id));   // toujours les 21 : chaque candidat garde sa ligne
   const parId = new Map(questions.map(q => [q.id, q]));
 
@@ -75,13 +82,14 @@
   const unite = $derived((enRoute && visee ? visee : ajuster(vue, taille.l, taille.h))[2] / (taille.l || 1000));
   /** Le dernier cadrage automatique, tant qu'on n'a pas zoomé : les pastilles y tiennent toutes. */
   const cadre = $derived(visee && Math.abs(visee[2] / (taille.l || 1000) / unite - 1) < 0.01 ? visee : null);
-  // diapo : révélation pas à pas dans la fenêtre de la carte ; fin : carte libre et page récap.
-  let phase = $state<"pret" | "route" | "diapo" | "fin">("pret");
+  // grattage : la révélation en plein écran ; diapo : le bilan pas à pas dans la fenêtre de la carte ; fin : carte libre et page récap.
+  let phase = $state<"pret" | "route" | "grattage" | "diapo" | "fin">("pret");
   const arrive = $derived(phase === "diapo" || phase === "fin");
   let statut = $state("Tous les bus attendent à la gare.");
   let selectionne = $state<string | null>(null);
   // Après l'arrivée, la peinture est grattée : chaque bus prend l'apparence de ce qu'il vaut vraiment pour toi.
   let gratte = $state(false);
+  let aGratter = $state(false);
   let passer = false;
   /** Écran quitté : plus rien ne doit bouger (ni faire défiler la page). */
   let demonte = false;
@@ -102,7 +110,7 @@
   const pietons = $derived<Pieton[]>(montres.map(c => ({
     id: c.candidat.id, points: aPied(ligneDe(c.candidat.id), c.trajet.distance), accent: c === revelation.meilleur,
   })));
-  const etiquettes = $derived(etiquettesPour(montres, ligneDe, voie, revelation.meilleur.candidat.id, unite, PORTRAIT, cadre));
+  const etiquettes = $derived(etiquettesPour(montres, ligneDe, voie, revelation.meilleur.candidat.id, unite, PORTRAIT, cadre, phase === "fin" ? { l: 66, h: 174 } : null));
 
   /** Déplace tous les bus vers des distances cibles, en douceur. */
   let dernierDeplacement = 0;
@@ -127,41 +135,71 @@
     for (const c of mesBus) distances[c.id] = trajets.get(c.id)!.distance;
     passer = false;
     statut = "";
-    phase = "diapo";
+    phase = "grattage";
+    // Une respiration, le temps de voir où les bus se sont arrêtés, puis le plein écran s'ouvre.
+    if (!mouvementReduit()) await new Promise(f => setTimeout(f, 900));
+    if (!demonte) aGratter = true;
+  }
+
+  let plan: HTMLElement | undefined = $state();
+  /** Où se trouve, à l'écran, un point du plan (ramené au bord de la fenêtre s'il en sort). */
+  function aLEcran([x, y]: readonly [number, number]) {
+    const r = plan!.getBoundingClientRect(), v = ajuster(vue, taille.l, taille.h), borne = (n: number, max: number) => Math.max(0, Math.min(max, n));
+    return { x: borne(r.left + ((x - v[0]) / v[2]) * r.width, innerWidth), y: borne(r.top + ((y - v[1]) / v[3]) * r.height, innerHeight) };
+  }
+  /** Le grattage s'ouvre depuis ta maison ; quand on le revoit, depuis le bouton. */
+  let origine = $state(() => aLEcran(px(MAISON)));
+
+  /**
+   * Tout est gratté (ou passé) : sous le plein écran encore fermé, la suite s'installe d'un coup. Chaque bus prend sa vraie peinture
+   * sur la carte, qui se recadre. Rend l'endroit où se refermer : le bus qui s'arrête le plus près.
+   */
+  async function installer(suite: "diapo" | "fin") {
+    if (suite === "fin") libererCarte(); else { gratte = true; phase = "diapo"; }
     await tick();
-    if (demonte) return;
-    // Le diaporama s'ouvre sous la ville : on remonte le cadre en haut de l'écran pour voir les deux.
-    document.querySelector(".carte")?.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block: "start" });
-    await recentrer();
+    document.querySelector(suite === "fin" ? "#titre-recap" : ".carte")?.scrollIntoView({ block: "start" });
+    await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));   // la carte a pris sa nouvelle taille
+    await recentrer(0);
+    const { candidat, trajet: t } = revelation.meilleur, p = positionBus(ligneDe(candidat.id), t.distance, voie(candidat.id));
+    return aLEcran([p.x, p.y]);
+  }
+  async function grattageFerme() {
+    aGratter = false;
+    await tick();
+    document.getElementById(phase === "fin" ? "titre-recap" : "titre-diapo")?.focus({ preventScroll: true });
   }
 
-  /** Diaporama : on gratte la peinture, et on laisse le temps de voir les bus changer sur la carte. */
-  async function gratter() {
-    gratte = true;
-    await new Promise(fin => setTimeout(fin, mouvementReduit() ? 0 : 1400));
+  /** Depuis le récap : on repeint les bus et on rejoue toute la révélation. */
+  function revoir(ev: MouseEvent) {
+    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(), o = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    origine = () => o;
+    aGratter = true;
   }
-
-  /** Depuis le récap : on rejoue le diaporama de fin, sous la carte. */
-  async function revoir() {
+  /** Le plein écran couvre tout : la page peut repasser à « avant la révélation ». */
+  function couvert() {
     selectionne = null;
     if (curseur !== null) { rejouer(NB_ETAPES); curseur = null; }
-    phase = "diapo";
-    await tick();
-    document.querySelector(".carte")?.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block: "start" });
+    gratte = false;
+    phase = "grattage";
   }
 
   /** Fin du diaporama : la carte devient libre et la page récap s'affiche. */
   async function terminer() {
-    gratte = true;
-    phase = "fin";
-    statut = matchMedia("(pointer: coarse)").matches
-      ? "Chaque bus montre ce qu'il vaut vraiment pour toi. Deux doigts pour déplacer la carte, touche un bus pour savoir pourquoi il s'arrête là."
-      : "Chaque bus montre ce qu'il vaut vraiment pour toi. Fais glisser la carte et clique sur un bus pour savoir pourquoi il s'arrête là.";
+    libererCarte();
     await tick();
     const recap = document.getElementById("titre-recap");
     recap?.focus({ preventScroll: true });
     recap?.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block: "start" });
     await recentrer();
+  }
+
+  function libererCarte() {
+    gratte = true;
+    phase = "fin";
+    onVu?.();
+    statut = matchMedia("(pointer: coarse)").matches
+      ? "Chaque bus montre ce qu'il vaut vraiment pour toi. Deux doigts pour déplacer la carte, touche un bus pour savoir pourquoi il s'arrête là."
+      : "Chaque bus montre ce qu'il vaut vraiment pour toi. Fais glisser la carte et clique sur un bus pour savoir pourquoi il s'arrête là.";
   }
 
   /** Caméra : cadre la maison, la gare et tous les bus, en suivant doucement leur progression. */
@@ -174,13 +212,19 @@
   }
 
   /** Recadre sur ta maison et les bus mis en avant ; les pastilles se rangent dans ce cadre. */
-  async function recentrer() {
+  async function recentrer(ms = aGratter ? 0 : 900) {
     const [mx, my] = px(MAISON), de = ajuster(vue, taille.l, taille.h);
     const pts = montres.map(c => positionBus(ligneDe(c.candidat.id), c.trajet.distance, 0));
-    const vers = ajuster(cadrer([mx - 40, mx + 120, ...pts.flatMap(p => [p.x - 60, p.x + 60])], [my - 110, my + 60, ...pts.flatMap(p => [p.y - 90, p.y + 90])], 20, MIN_ZOOM, ratio), taille.l, taille.h);
+    let vers = de, droite = 120;
+    // La pancarte « chez toi » garde sa taille à l'écran : plus le cadre est large, plus il lui faut de place à droite.
+    for (let i = 0; i < 3; i++) {
+      vers = ajuster(cadrer([mx - 40, mx + droite, ...pts.flatMap(p => [p.x - 60, p.x + 60])], [my - 110, my + 60, ...pts.flatMap(p => [p.y - 90, p.y + 90])], 20, MIN_ZOOM, ratio), taille.l, taille.h);
+      const u = vers[2] / (taille.l || 1000);
+      droite = Math.max(120, 44 + 45 * REPERE * Math.max(1, u) + 12 * u);
+    }
     visee = vers;
     enRoute = true;
-    await animer(900, t => { vue = entre(de, vers, t); }, arreter);
+    await animer(ms, t => { vue = entre(de, vers, t); }, arreter);
     enRoute = false;
   }
 
@@ -234,20 +278,25 @@
   });
 
   onMount(() => {
-    const minuteur = setTimeout(partir, 600);
+    if (dejaVu) {
+      for (const c of mesBus) distances[c.id] = trajets.get(c.id)!.distance;
+      libererCarte();
+      tick().then(() => recentrer());
+    }
+    const minuteur = dejaVu ? undefined : setTimeout(partir, 600);
     return () => { demonte = true; clearTimeout(minuteur); };
   });
 </script>
 
-<h1 tabindex="-1">{arrive ? "Arrivée !" : "Le grand départ"}</h1>
+<h1 tabindex="-1">{phase === "pret" || phase === "route" ? "Le grand départ" : "Arrivée !"}</h1>
 <div class="carte" class:diapo={phase === "diapo"} class:fin={phase === "fin"}>
-  <div class="plan">
-    <Carte {bus} bind:vue bind:taille {pietons} {etiquettes} {unite} interactive={phase === "fin"} {selectionne} onChoisir={choisir} tailleBus={TAILLE_BUS} repere={PORTRAIT ? 0.7 : 0.85} />
+  <div class="plan" bind:this={plan}>
+    <Carte {bus} bind:vue bind:taille {pietons} {etiquettes} {unite} interactive={phase === "fin"} {selectionne} onChoisir={choisir} tailleBus={TAILLE_BUS} repere={REPERE} />
     {#if phase === "fin"}
       <div class="commandes">
         <button onclick={() => (vue = zoomer(ajuster(vue, taille.l, taille.h), 0.7, ratio))} aria-label="Zoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
         <button onclick={() => (vue = zoomer(ajuster(vue, taille.l, taille.h), 1.4, ratio))} aria-label="Dézoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
-        <button onclick={recentrer} aria-label="Recentrer sur chez toi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z" /></svg></button>
+        <button onclick={() => recentrer()} aria-label="Recentrer sur chez toi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z" /></svg></button>
       </div>
     {/if}
     {#if phase === "pret" || phase === "route"}
@@ -258,9 +307,10 @@
     {/if}
   </div>
   {#if phase === "diapo"}
-    <Diaporama {revelation} {bacs} {gratte} onGratter={gratter} onFin={terminer} />
+    <Diaporama {revelation} {bacs} onFin={terminer} />
   {/if}
 </div>
+{#if aGratter}<Grattage {revelation} {bacs} {origine} onOuvert={couvert} onFin={() => installer("diapo")} onPasser={() => installer("fin")} onFerme={grattageFerme} />{/if}
 {#if phase === "fin"}<p class="statut discret" aria-live="polite">{statut}</p>{/if}
 {#if phase === "fin"}
   <!-- Juste sous la carte : le rétroviseur rejoue le trajet sur la carte elle-même. -->
@@ -269,8 +319,6 @@
     <Retroviseur bind:curseur passages={r.passages} ordre={r.ordre} {reponses} {trajets} bus={mesBus} {parId} onRejouer={rejouer} />
   </details>
 {/if}
-
-
 
 {#if choisi}
   <Explication candidat={choisi.candidat} trajet={choisi.trajet} bac={bacs[choisi.candidat.id] ?? "inconnu"} apres={revelation.peinture[choisi.candidat.id] ?? "bof"}

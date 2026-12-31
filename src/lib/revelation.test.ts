@@ -3,7 +3,7 @@ import type { Classe } from "./calcul";
 import { questions, type Candidat } from "./donnees";
 import type { Niveau } from "./niveaux";
 import { de } from "./francais";
-import { lignesPartage, lignesTicket } from "./partage";
+import { accroche, lignesPartage, lignesTicket, trajetAPartager } from "./partage";
 import { effet, morale, peintures, reveler, rejeu } from "./revelation";
 
 /** Les textes utilisent des espaces insécables (typographie française) : on compare sans en tenir compte. */
@@ -88,6 +88,39 @@ describe("les cas où une phrase toute faite mentirait", () => {
   it("bus pile devant la porte : la morale ne dit pas le contraire", () => {
     const { tout } = lire([cand("a", 0), cand("b", 5)], { a: "adore", b: "bof" });
     expect(tout).not.toMatch(/Aucun bus ne te dépose|0 arrêt|à pile/);
+  });
+});
+
+describe("l'accroche du ticket : l'histoire en quelques mots, un cas à la fois", () => {
+  const dire = (arrets: number[], bacs: Niveau[]) => {
+    const l = arrets.map((d, i) => cand("abcde"[i]!, d)), b = Object.fromEntries(bacs.map((n, i) => ["abcde"[i]!, n]));
+    const r = reveler(l, b, () => 0);
+    return { phrase: norm(accroche(r, b)), texte: norm(trajetAPartager(r, b).texte(false)), decors: lignesTicket(r, b, false).map(x => x.decor) };
+  };
+  it.each<[string, number[], Niveau[], string[]]>([
+    ["J'avais vu juste !", [3, 7, 9, 11, 14], ["adore", "bof", "bof", "pas", "jamais"], ["fete"]],
+    ["J'avais vu juste… à moitié !", [3, 7, 9, 11, 14], ["adore", "bof", "adore", "pas", "jamais"], ["fumee", "fete"]],
+    ["J'avais tout faux !", [2, 5, 8, 10, 14], ["jamais", "bof", "bof", "pas", "adore"], ["boue", "fete"]],
+    ["Quelle surprise !", [2, 5, 8, 10, 14], ["inconnu", "bof", "bof", "pas", "adore"], ["boue", "fete"]],
+    ["Quelle surprise !", [2, 5, 8, 10, 14], ["pas", "bof", "bof", "pas", "jamais"], ["fete"]],
+    ["Mon coup de cœur est en panne !", [2, 5, 8, 10, 14], ["bof", "bof", "bof", "pas", "adore"], ["boue", "fete"]],
+    ["Un de mes coups de cœur est en panne !", [2, 5, 8, 10, 14], ["bof", "adore", "bof", "pas", "adore"], ["boue", "fete"]],
+    ["Mon bus préféré a calé en route !", [2, 5, 8, 10, 14], ["bof", "bof", "bien", "pas", "jamais"], ["fumee", "fete"]],
+    ["Un autre bus passe plus près !", [2, 5, 8, 10, 14], ["bof", "bien", "bof", "pas", "jamais"], ["calme", "fete"]],
+    ["J'ai trouvé mon bus !", [2, 5, 8, 10, 14], ["bof", "bof", "bof", "pas", "jamais"], ["fete"]],
+    ["Pile devant chez moi !", [0, 5, 8, 10, 14], ["bof", "bof", "bof", "pas", "jamais"], ["fete"]],
+    ["Je rentre à pied !", [11, 12, 13, 14, 15], ["adore", "bof", "bof", "pas", "jamais"], ["pas"]],
+    ["Je rentre à pied !", [10, 12, 13, 14, 15], ["bof", "bof", "bof", "pas", "adore"], ["boue", "calme"]],
+    ["Égalité parfaite !", [8, 8, 8, 8, 8], ["adore", "bof", "bof", "pas", "jamais"], ["calme"]],
+  ])("%s", (phrase, arrets, bacs, decors) => {
+    const vu = dire(arrets, bacs);
+    expect(vu.phrase).toBe(phrase);
+    expect(vu.decors).toEqual(decors);
+  });
+  it("le texte partagé ne se répète pas", () => {
+    expect(dire([2, 5, 8, 10, 14], ["bof", "bof", "bof", "pas", "adore"]).texte).toBe("Mon coup de cœur s'arrête à 14 arrêts de chez moi. Celui qui me rapproche le plus était dans mon bac « Bof ».");
+    expect(dire([0, 5, 8, 10, 14], ["bof", "bof", "bof", "pas", "jamais"]).texte).toBe("Le bus qui me rapproche le plus s'arrête pile devant chez moi.");
+    expect(dire([3, 7, 9, 11, 14], ["adore", "bof", "bof", "pas", "jamais"]).texte).toBe("J'avais vu juste ! Mon coup de cœur est celui qui me rapproche le plus : il s'arrête à 3 arrêts de chez moi.");
   });
 });
 

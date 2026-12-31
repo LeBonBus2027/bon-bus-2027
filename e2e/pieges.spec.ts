@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { allerAuRecap, classerTout, repondreTout, surveiller } from "./outils";
+import { allerAuRecap, classerTout, gratterTout, repondreTout, surveiller } from "./outils";
 
 /** Les cas tordus : bouton retour, double appui, prénoms identiques, coupure de réseau, fuseau horaire… */
 
@@ -96,7 +96,7 @@ test("à deux : même prénom, onglets au clavier, et changement d'onglet en ple
   await page.getByRole("button", { name: /place aux questions/ }).click();
   await page.getByRole("button", { name: /Version rapide/ }).click();
   await repondreTout(page, 20);
-  await page.getByRole("button", { name: "Faire partir les bus" }).click();
+  await page.getByRole("button", { name: "Passer la main à Sam" }).click();
   await expect(page.getByRole("heading", { name: /Passe la main/ })).toBeVisible();
   // Le retour n'ouvre pas les réponses de la première personne.
   await page.goBack();
@@ -106,7 +106,7 @@ test("à deux : même prénom, onglets au clavier, et changement d'onglet en ple
   await page.getByRole("button", { name: /place aux questions/ }).click();
   await expect(page.getByText("Question 1 sur 20")).toBeVisible();
   await repondreTout(page, 20);
-  await page.getByRole("button", { name: "Faire partir les bus" }).click();
+  await page.getByRole("button", { name: "Comparer nos trajets" }).click();
   await expect(page.locator(".ticket .jauge-personne")).toHaveCount(2);
 
   const onglets = page.getByRole("tab");
@@ -121,6 +121,30 @@ test("à deux : même prénom, onglets au clavier, et changement d'onglet en ple
   await expect(page.getByRole("heading", { name: "Le grand départ" })).toBeVisible();
   await page.getByRole("button", { name: "Passer l'animation" }).click();
   await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
+  expect(problemes).toEqual([]);
+});
+
+test("une page d'information ouverte pendant que les bus roulent reste utilisable, et le grattage attend au retour", async ({ page }) => {
+  const problemes = surveiller(page);
+  await versQuestions(page);
+  await page.getByRole("button", { name: /Version rapide/ }).click();
+  await repondreTout(page, 20);
+  await page.getByRole("button", { name: "Faire partir les bus" }).click();
+  await page.getByRole("button", { name: "Passer l'animation" }).click();
+  await page.getByRole("link", { name: "Confidentialité", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Confidentialité" })).toBeVisible();
+  // Les bus sont arrivés entre-temps : la fenêtre à gratter ne doit pas bloquer la page qu'on lit.
+  await page.waitForTimeout(1500);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page.getByRole("link", { name: "Revenir au site" }).click();
+  await expect(page.locator("dialog.grattage h2")).toBeFocused();
+  // Pareil si on y retourne pendant le grattage (ici par l'adresse), puis avec le bouton retour.
+  await page.evaluate(() => { location.hash = "methode"; });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page.goBack();
+  await expect(page.locator("dialog.grattage h2")).toBeVisible();
+  await gratterTout(page);
   expect(problemes).toEqual([]);
 });
 
@@ -179,6 +203,9 @@ test("petit écran (320 px) : rien ne déborde, du début à la fin", async ({ p
   await deborde("explication");
   await repondreTout(page, 20);
   await page.getByRole("button", { name: "Faire partir les bus" }).click();
+  await page.locator("dialog.grattage").waitFor();
+  await deborde("grattage");
+  await gratterTout(page);
   await deborde("diaporama");
   await allerAuRecap(page);
   await page.getByRole("button", { name: /^Pourquoi/ }).first().click();

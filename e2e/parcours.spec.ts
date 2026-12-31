@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { allerAuRecap, auditAccessibilite, classerTout, NB_AUTRES, NB_CANDIDATS, NB_RETENUS, repondreTout, surveiller } from "./outils";
+import { allerAuRecap, auditAccessibilite, classerTout, gratterTout, NB_AUTRES, NB_CANDIDATS, NB_RETENUS, repondreTout, surveiller } from "./outils";
 
 test.describe("parcours complet", () => {
   test("version rapide, de l'accueil au message final", async ({ page }) => {
@@ -27,16 +27,18 @@ test.describe("parcours complet", () => {
 
     // Diaporama dans le cadre de la carte : le verdict, la peinture grattée, la morale.
     await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Tout le monde descend" })).toBeVisible();
+    await expect(page.locator("dialog.grattage h2")).toBeFocused();
+    await expect(page.locator(".diapo .message")).toHaveCount(0);   // rien n'est dévoilé avant de gratter
+    await auditAccessibilite(page, "à gratter");
+    await gratterTout(page);
     await auditAccessibilite(page, "diaporama");
-    await page.getByRole("button", { name: "Gratter la peinture" }).click();
+    await page.getByRole("button", { name: "Suivant", exact: true }).click();
     await expect(page.getByRole("heading", { name: "On a gratté la peinture" })).toBeFocused();
     await page.getByRole("button", { name: "Suivant", exact: true }).click();
     await expect(page.locator(".diapo .girouette")).not.toBeEmpty();
-    await expect(page.locator(".diapo .bilan .ticket")).not.toHaveCount(0);
     await auditAccessibilite(page, "morale");
     await page.getByRole("button", { name: "Suivant", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Partage ton trajet" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Partage ton ticket" })).toBeFocused();
     await expect(page.locator(".diapo").getByRole("img", { name: /Aperçu de ton ticket/ })).toBeVisible();
     await auditAccessibilite(page, "partage");
     await page.getByRole("button", { name: "Voir mon récap" }).click();
@@ -82,20 +84,64 @@ test("la peinture se gratte vraiment : frotter la carte révèle les bus", async
   await repondreTout(page, 20);
   await page.getByRole("button", { name: "Faire partir les bus" }).click();
   const carte = page.locator(".a-gratter canvas").first();
-  await carte.evaluate(e => e.scrollIntoView({ block: "center" }));
   const c = (await carte.boundingBox())!;
   // Un petit coup ne suffit pas…
   await page.mouse.move(c.x + 5, c.y + c.height / 2);
   await page.mouse.down();
   await page.mouse.move(c.x + 30, c.y + c.height / 2);
-  await expect(page.getByRole("heading", { name: "Tout le monde descend" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gratter la peinture" })).toBeVisible();
   // … il faut frotter une bonne partie de la carte.
   for (const y of [0.2, 0.45, 0.7, 0.9]) {
     await page.mouse.move(c.x + c.width - 5, c.y + c.height * y, { steps: 8 });
     await page.mouse.move(c.x + 5, c.y + c.height * y, { steps: 8 });
   }
   await page.mouse.up();
-  await expect(page.getByRole("heading", { name: "On a gratté la peinture" })).toBeFocused();
+  await expect(page.locator(".grattage .arrets")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Au bus suivant|Voir toutes les arrivées)$/ })).toBeVisible();
+  await auditAccessibilite(page, "bus gratté");
+  expect(problemes).toEqual([]);
+});
+
+test("le grattage animé va au bout, au clavier, et Échap mène au récap", async ({ page }) => {
+  const problemes = surveiller(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "C'est parti" }).click();
+  await classerTout(page);
+  await page.getByRole("button", { name: /place aux questions/ }).click();
+  await page.getByRole("button", { name: /Version rapide/ }).click();
+  await repondreTout(page, 20);
+  await page.getByRole("button", { name: "Faire partir les bus" }).click();
+  await page.getByRole("button", { name: "Passer l'animation" }).click();
+  const son = page.getByRole("button", { name: "Mettre le son" });
+  await son.press("Enter");
+  await expect(page.getByRole("button", { name: "Couper le son" })).toBeFocused();
+  await page.getByRole("button", { name: "Gratter la peinture" }).press("Enter");
+  await expect(page.getByRole("button", { name: /^(Au bus suivant|Voir toutes les arrivées)$/ })).toBeVisible();
+  await expect(page.locator(".grattage [aria-live]")).toContainText(/arrêt|porte/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Ton récap" })).toBeFocused();
+  await expect(page.locator("dialog.grattage")).toHaveCount(0);
+  expect(problemes).toEqual([]);
+});
+
+test("les deux départs : le voile passe une seule fois, même sur un double appui, et rend l'écran", async ({ page }) => {
+  const problemes = surveiller(page);
+  const ecrans = () => page.evaluate(() => (history.state as { rang: number }).rang);
+  await page.goto("/");
+  await page.getByRole("button", { name: "C'est parti" }).dblclick();
+  await expect(page.locator(".rideau")).toHaveCount(1);
+  await expect(page.locator(".rideau")).toHaveCount(0);
+  await expect(page.getByText(`Candidat 1 sur ${NB_RETENUS}`)).toBeVisible();
+  expect(await ecrans()).toBe(1);
+  await classerTout(page);
+  await page.getByRole("button", { name: /place aux questions/ }).click();
+  await page.getByRole("button", { name: /Version rapide/ }).click();
+  await repondreTout(page, 20);
+  await page.getByRole("button", { name: "Faire partir les bus" }).dblclick();
+  await expect(page.locator(".rideau")).toHaveCount(1);
+  await expect(page.locator(".rideau")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Le grand départ" })).toBeFocused();
+  expect(await ecrans()).toBe(3);
   expect(problemes).toEqual([]);
 });
 
@@ -304,8 +350,12 @@ test("mode duo : deux trajets sur le même téléphone, puis « Ensemble »", as
   await classerTout(page);
   await page.getByRole("button", { name: /place aux questions/ }).click();
   await page.getByRole("button", { name: /Version rapide/ }).click();
+  // Au-dessus des questions, le nom de la personne reste entièrement visible (la rue passait par-dessus, sur téléphone).
+  const badge = page.getByText("Au tour de Léa");
+  expect(await badge.evaluate(el => { const r = el.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y))); })).toBe(true);
   await repondreTout(page, 20);
-  await page.getByRole("button", { name: "Faire partir les bus" }).click();
+  await expect(page.getByText("C'est au tour de Papa")).toBeVisible();
+  await page.getByRole("button", { name: "Passer la main à Papa" }).click();
 
   await expect(page.getByRole("heading", { name: "Passe la main à Papa" })).toBeVisible();
   await auditAccessibilite(page, "relais");
@@ -317,7 +367,7 @@ test("mode duo : deux trajets sur le même téléphone, puis « Ensemble »", as
   // Même format que Léa : directement aux questions.
   const reponses = ["Pas du tout d'accord", "Plutôt pas d'accord", "Neutre"];
   for (let i = 0; i < 20; i++) await page.getByRole("group", { name: "Ta réponse" }).getByRole("button", { name: reponses[i % 3], exact: true }).click();
-  await page.getByRole("button", { name: "Faire partir les bus" }).click();
+  await page.getByRole("button", { name: "Comparer nos trajets" }).click();
 
   await expect(page.getByRole("heading", { name: "Léa et Papa" })).toBeVisible();
   await expect(page.getByText("Entre vos deux maisons")).toBeVisible();
@@ -326,14 +376,32 @@ test("mode duo : deux trajets sur le même téléphone, puis « Ensemble »", as
   await expect(page.locator(".ticket .jauge-personne")).toHaveCount(2);
   // Le compromis : le bus qui laisse la personne la plus éloignée de vous deux le moins loin possible.
   const pire = await page.locator(".duo-bus > li").evaluateAll(lis => lis.map(li =>
-    Math.max(...[...li.querySelectorAll(".arrets")].map(e => /pile/.test(e.textContent!) ? 0 : Number(e.textContent!.match(/\d+/)![0])))));
-  const compromis = await page.locator(".ticket .arrets").evaluateAll(l => Math.max(...l.map(e => /pile/.test(e.textContent!) ? 0 : Number(e.textContent!.match(/\d+/)![0]))));
+    Math.max(...[...li.querySelectorAll(".arrets")].map(e => /porte/.test(e.textContent!) ? 0 : Number(e.textContent!.match(/\d+/)![0])))));
+  const compromis = await page.locator(".ticket .arrets").evaluateAll(l => Math.max(...l.map(e => /porte/.test(e.textContent!) ? 0 : Number(e.textContent!.match(/\d+/)![0]))));
   expect(compromis).toBe(Math.min(...pire));
   expect(pire[0]).toBe(compromis);
+  // Le ticket à deux : pas de prénom dans l'image ni dans le texte tant qu'on ne le demande pas.
+  const ticket = page.getByRole("img", { name: /Aperçu de votre ticket/ });
+  await expect(ticket).toBeVisible();
+  await expect(ticket).not.toHaveAttribute("alt", /Léa|Papa/);
+  const versWhatsApp = page.getByRole("link", { name: "WhatsApp" });
+  expect(decodeURIComponent((await versWhatsApp.getAttribute("href"))!)).not.toMatch(/Léa|Papa/);
+  await page.getByLabel("Afficher nos prénoms").check();
+  await expect(ticket).toHaveAttribute("alt", /la maison de Léa et celle de Papa/);
+  expect(decodeURIComponent((await versWhatsApp.getAttribute("href"))!)).toContain("la maison de Léa et celle de Papa");
   await auditAccessibilite(page, "ensemble");
 
   await page.getByRole("tab", { name: "Trajet de Papa" }).click();
   await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeVisible();
+  await allerAuRecap(page);
+  await page.getByRole("tab", { name: "Ensemble" }).click();
+  await expect(page.getByRole("heading", { name: "Léa et Papa" })).toBeFocused();
+  // Déjà regardé : le récap est là tout de suite, sans rejouer le trajet ni le grattage.
+  await page.getByRole("tab", { name: "Trajet de Papa" }).click();
+  await expect(page.getByRole("heading", { name: "Ton récap" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrivée !" })).toBeFocused();
+  await page.waitForTimeout(1200);
+  await expect(page.locator("dialog.grattage")).toHaveCount(0);
   await page.getByRole("tab", { name: "Ensemble" }).click();
   await page.getByRole("button", { name: "Recommencer" }).click();
   await expect(page.getByRole("heading", { name: "Quel bus te ramène chez toi ?" })).toBeVisible();
@@ -504,7 +572,7 @@ test("« De quoi parle-t-on ? » : bouton bien visible, quatre volets au clavier
   await auditAccessibilite(page, "question suivante, explication toujours dépliée");
 });
 
-test("le récap ne répète pas le diaporama, mais permet de le revoir", async ({ page }) => {
+test("le récap ne répète pas le diaporama, mais permet de revoir toute la révélation", async ({ page }) => {
   const problemes = surveiller(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -517,8 +585,9 @@ test("le récap ne répète pas le diaporama, mais permet de le revoir", async (
   await allerAuRecap(page);
   await expect(page.locator(".afficheur")).toBeVisible();
   await expect(page.locator(".avant-apres, .girouette")).toHaveCount(0);
-  await page.getByRole("button", { name: "Revoir le diaporama" }).click();
-  await expect(page.getByRole("heading", { name: "Tout le monde descend" })).toBeVisible();
+  await page.getByRole("button", { name: "Revoir la révélation" }).click();
+  await expect(page.locator("dialog.grattage h2")).toBeFocused();
+  await gratterTout(page);
   await page.getByRole("button", { name: "Passer au récap" }).click();
   await expect(page.getByRole("heading", { name: "Ton récap" })).toBeVisible();
   expect(problemes).toEqual([]);

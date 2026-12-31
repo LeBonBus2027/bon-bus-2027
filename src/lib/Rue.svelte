@@ -18,9 +18,10 @@
   /**
    * La rue illustrée, avec ta maison : décor de l'accueil, des questions et du relais. Purement décoratif.
    * `voyage` : au chargement, la caméra suit le bus à travers la ville jusqu'à chez toi (une seule fois, 4 secondes).
+   * `depart` : le bus recule d'un cheveu, puis file hors de l'image (voir Rideau.svelte).
    */
-  let { progression = 1, anime = false, bus = null, voyage = false, cadre = "centre", proche = false, astre = true }: {
-    progression?: number; anime?: boolean; bus?: Niveau | null; voyage?: boolean;
+  let { progression = 1, anime = false, bus = null, voyage = false, depart = false, cadre = "centre", proche = false, astre = true }: {
+    progression?: number; anime?: boolean; bus?: Niveau | null; voyage?: boolean; depart?: boolean;
     /** Où se place la maison dans le cadre. */
     cadre?: "centre" | "droite";
     /** Cadrage serré sur la maison (bandeau des questions). */
@@ -39,7 +40,7 @@
   </g>
 {/snippet}
 
-<div class="rue {cadre}" class:proche class:voyage aria-hidden="true">
+<div class="rue {cadre}" class:proche class:voyage class:depart aria-hidden="true">
   <svg class="etoiles" viewBox="0 0 100 62" preserveAspectRatio="none">{#each ETOILES as e, i (i)}<ellipse cx={e.x} cy={e.y} rx={e.r * 0.07} ry={e.r * 0.16} fill="var(--halo)" />{/each}</svg>
   {#if astre}<span class="astre"></span>{/if}
   <svg class="couche nuages" viewBox={VUE}>
@@ -69,7 +70,7 @@
     <g transform="translate(-158 {SOL + 10})"><path d="M0 0v-86" stroke="var(--toit-3)" stroke-width="3.5" /><rect x="-15" y="-92" width="30" height="30" rx="6" fill="#ffcd00" /><path d="M-8 -84h16v12h-16zM-5 -70.5h3M2 -70.5h3" fill="#0b1f3a" stroke="#0b1f3a" stroke-width="2" /><path d="M-6 -82h12v5h-12z" fill="#ffcd00" /><rect x="-10" y="-58" width="20" height="24" rx="2" fill="var(--boiserie)" /></g>
   </svg>
   {#if bus}
-    <svg class="bus" viewBox="-34 -8 240 112" onanimationend={() => (roule = false)}><Bus niveau={bus} roule={voyage && roule} /></svg>
+    <svg class="bus" viewBox="-34 -8 240 112" onanimationend={() => (roule = false)}><Bus niveau={bus} roule={(voyage && roule) || depart} /></svg>
   {/if}
 </div>
 
@@ -98,7 +99,11 @@
     .voyage .collines { --trajet: 0.6; }
     .voyage .nuages { --trajet: 0.34; }
     .voyage .bus { animation: suivre 4.4s cubic-bezier(0.35, 0, 0.12, 1) both; }
+    /* Sur `translate`, qui s'ajoute au voyage encore en cours : pas de saut si on part avant la fin. */
+    .depart .bus { animation: foncer 0.5s forwards; }
+    .voyage.depart .bus { animation: suivre 4.4s cubic-bezier(0.35, 0, 0.12, 1) both, foncer 0.5s forwards; }
   }
+  @keyframes foncer { 0% { animation-timing-function: var(--sortie); } 18% { translate: -7% 0; rotate: -2deg; animation-timing-function: cubic-bezier(0.45, 0.05, 0.9, 0.7); } 100% { translate: 112cqw 0; rotate: 0deg; } }
   @keyframes camera { from { transform: translateX(calc(var(--h) * var(--trajet))); } }
   @keyframes suivre { 0% { transform: translateX(calc(var(--h) * -0.7)); } 35% { transform: translateX(calc(var(--h) * 0.14)); } }
 </style>

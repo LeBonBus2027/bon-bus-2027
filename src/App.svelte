@@ -8,6 +8,7 @@
   import Accueil from "./ecrans/Accueil.svelte";
   import Bus from "./lib/Bus.svelte";
   import Icone from "./lib/Icone.svelte";
+  import Rideau from "./lib/Rideau.svelte";
   import Classement from "./ecrans/Classement.svelte";
   import Relais from "./ecrans/Relais.svelte";
   import type { Partie } from "./lib/duo";
@@ -44,8 +45,9 @@
     if (noms || duo) remettreAZero();
     if (noms) ECRANS.duo().catch(() => undefined);
     duo = noms ? { noms, joueur: 0, premier: null } : null;
-    aller("classement");
+    rideau!.passer("En route !", () => aller("classement"));
   }
+  let rideau: ReturnType<typeof Rideau> | undefined = $state();
 
   function finQuestions() {
     if (duo && duo.joueur === 0) {
@@ -58,7 +60,9 @@
       reponses = {};
       duo.joueur = 1;
       aller("relais");
-    } else aller("trajet");
+    } else if (duo) aller("trajet");
+    // Le voile ne se lève qu'une fois l'écran suivant chargé (s'il ne l'est pas, l'écran dira quoi faire).
+    else rideau!.passer("Les bus partent !", () => Promise.all([aller("trajet"), ECRANS.trajet().catch(() => undefined)]));
   }
 
   // Pages annexes : simple ancre dans l'adresse ; le parcours en cours est conservé pendant la lecture.
@@ -91,10 +95,13 @@
 
   // Bouton « retour » du téléphone ou du navigateur : il revient à l'écran précédent, sans rien perdre, au lieu de quitter le site.
   // Seul le nom de l'écran est noté dans l'historique : ni réponse, ni classement.
-  interface Entree { etape: Etape; partie: number; joueur: 0 | 1 }
+  interface Entree { etape: Etape; partie: number; joueur: 0 | 1; rang: number }
   /** Numéro de la partie en cours : les écrans d'une partie effacée (ou d'avant un rechargement) ne se rouvrent pas. */
   let partie = performance.timeOrigin;
-  const entree = (): Entree => ({ etape, partie, joueur: duo?.joueur ?? 0 });
+  /** Place de l'écran affiché dans l'historique : en revenant en arrière, l'écran arrive de l'autre côté. */
+  let rang = 0;
+  let recule = $state(false);
+  const entree = (): Entree => ({ etape, partie, joueur: duo?.joueur ?? 0, rang });
 
   async function montrer() {
     await tick();
@@ -103,6 +110,8 @@
   }
   async function aller(vers: Etape) {
     etape = vers;
+    recule = false;
+    rang += 1;
     history.pushState(entree(), "");
     await montrer();
   }
@@ -117,6 +126,8 @@
         // À deux : on ne revient pas dans le tour de l'autre personne.
         if (e.joueur !== (duo?.joueur ?? 0)) { history.forward(); return; }
       }
+      recule = e.rang < rang;
+      rang = e.rang;
       etape = e.etape;
       montrer();
     };
@@ -177,9 +188,9 @@
   {/if}
   <!-- Le parcours reste monté (masqué) pendant la lecture d'une page : rien n'est perdu ni rejoué. -->
   <div id="parcours" hidden={!!page}>
-  {#key etape}<div class:arrivee-ecran={etape !== "accueil"}>
+  {#key etape}<div class:arrivee-ecran={etape !== "accueil"} class:recule>
   {#if duo && (etape === "classement" || etape === "questionnaire")}
-    <p class="tour">Au tour {de(duo.noms[duo.joueur])}</p>
+    <p class="tour" class:ciel={etape === "questionnaire"}>Au tour {de(duo.noms[duo.joueur])}</p>
   {/if}
   {#if etape === "accueil"}
     <Accueil onCommencer={commencer} />
@@ -189,7 +200,7 @@
     <Classement bind:ordre={ordreCandidats} bind:bacs onFini={() => aller("questionnaire")} />
   {:else if etape === "questionnaire"}
     {#await ECRANS.questionnaire() then { default: Questionnaire }}
-      <Questionnaire bind:reponses bind:ordre={ordreQuestions} bind:format formatImpose={duo?.joueur === 1} onFini={finQuestions} />
+      <Questionnaire bind:reponses bind:ordre={ordreQuestions} bind:format formatImpose={duo?.joueur === 1} relais={duo?.joueur === 0 ? duo.noms[1] : null} duo={!!duo} onFini={finQuestions} />
     {:catch}
       {@render nouvelleVersion()}
     {/await}
@@ -209,6 +220,8 @@
   </div>{/key}
   </div>
 </main>
+
+<Rideau bind:this={rideau} />
 
 <footer class="pied">
   <div class="interieur">
@@ -265,4 +278,6 @@
   .pied a:focus-visible, .pied summary:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
   :global(main h1:focus) { outline: none; }
   .tour { display: inline-block; background: var(--jaune); color: var(--marque); font-weight: 800; padding: 4px 12px; border-radius: 8px; margin: 0 0 10px; }
+  /* Téléphone : au-dessus des questions, la rue monte jusqu'à l'en-tête ; le nom se pose dans son ciel. */
+  @media (max-width: 859px), (max-height: 500px) and (min-width: 600px) and (max-width: 1000px) { .tour.ciel { position: absolute; z-index: 1; margin-top: 12px; } }
 </style>

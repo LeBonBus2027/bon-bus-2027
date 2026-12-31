@@ -12,6 +12,7 @@
 
 <span class="anime {effet ?? ''}" style:--retard="{retard}s" aria-hidden="true">
   <svg viewBox="-34 -8 240 112"><Bus {niveau} /></svg>
+  {#if effet === "brille"}<span class="lueur"></span>{/if}
   {#if effet === "brille" || effet === "envol"}
     <svg class="eclat e1" viewBox="0 0 28 28"><path d="M14 0l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" /></svg><svg class="eclat e2" viewBox="0 0 28 28"><path d="M14 0l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" /></svg><svg class="eclat e3" viewBox="0 0 28 28"><path d="M14 0l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" /></svg>
   {/if}
@@ -21,13 +22,12 @@
 </span>
 
 <style>
-  .anime { position: relative; display: inline-grid; place-items: center; width: 100%; }
+  .anime { position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 100%; }
   .anime > svg:first-child { width: 100%; height: auto; transform-origin: 50% 85%; }
 
-  /* Il brille : halo doré qui pulse, étoiles qui scintillent. */
-  .brille > svg:first-child { animation: halo 1.6s ease-in-out var(--retard) 3, halo-fixe 0s linear calc(var(--retard) + 4.8s) forwards; }
-  @keyframes halo { 0%, 100% { filter: drop-shadow(0 0 2px #ffcd00); } 50% { filter: drop-shadow(0 0 10px #ffcd00) brightness(1.12); } }
-  @keyframes halo-fixe { to { filter: drop-shadow(0 0 5px #ffcd00); } }
+  /* Il brille : une lueur dorée respire derrière lui, des étoiles scintillent. */
+  .lueur { position: absolute; z-index: -1; inset: -10% -6% -4%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 205 0 / 0.85), rgb(255 205 0 / 0)); opacity: 0.6; animation: respire 1.6s ease-in-out var(--retard) 3; }
+  @keyframes respire { 50% { opacity: 1; transform: scale(1.08); } }
 
   .eclat { position: absolute; width: 11%; height: auto; fill: #ffcd00; stroke: #0b1f3a; stroke-width: 1.5; stroke-linejoin: round; opacity: 0; animation: scintille 1.2s ease-in-out 4 both; }
   .e1 { top: -4%; left: 12%; animation-delay: calc(var(--retard) + 0.1s); }
@@ -36,7 +36,7 @@
   @keyframes scintille { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(25deg); } }
 
   /* Belle surprise : le bus fait un bond, puis scintille un peu. */
-  .envol > svg:first-child { animation: bond 0.9s cubic-bezier(.3, 1.6, .5, 1) var(--retard) both; }
+  .envol > svg:first-child { animation: bond 0.9s var(--rebond) var(--retard) both; }
   .envol .eclat { animation-iteration-count: 3; }
   @keyframes bond { 0% { transform: translateY(14px) scale(0.85); } 60% { transform: translateY(-10px) scale(1.06); } 100% { transform: none; } }
   .monte > svg:first-child { animation: rebond 0.7s ease-out var(--retard) both; }
@@ -59,8 +59,7 @@
   @keyframes fume { 0% { opacity: 0.85; transform: translate(0, 0) scale(0.4); } 100% { opacity: 0; transform: translate(-12px, -26px) scale(1.5); } }
 
   @media (prefers-reduced-motion: reduce) {
-    .anime > svg, .eclat, .fumee { animation: none; }
-    .brille > svg:first-child { filter: drop-shadow(0 0 5px #ffcd00); }
+    .anime > svg, .lueur, .eclat, .fumee { animation: none; }
     .brille .eclat { opacity: 1; }
     .panne > svg:first-child { transform: translateY(5px) rotate(5deg); filter: grayscale(0.7) brightness(0.85); }
     .panne .fumee { opacity: 0.6; transform: translate(-4px, -4px); }

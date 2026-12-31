@@ -3,16 +3,20 @@
   import { tirerQuestions } from "../lib/tirage";
   import { MIN_REPONSES, type Reponse } from "../lib/calcul";
   import { grandTheme, questions } from "../lib/donnees";
+  import { de } from "../lib/francais";
   import Icone from "../lib/Icone.svelte";
   import Rue from "../lib/Rue.svelte";
   import PlusLoin from "../lib/PlusLoin.svelte";
 
-  let { reponses = $bindable(), ordre = $bindable(), format = $bindable(), formatImpose = false, onFini }: {
+  let { reponses = $bindable(), ordre = $bindable(), format = $bindable(), formatImpose = false, duo = false, relais = null, onFini }: {
     reponses: Record<string, Reponse>;
     ordre: string[];
     format: 20 | 100 | null;
     /** À deux : la seconde personne répond aux mêmes questions que la première. */
     formatImpose?: boolean;
+    /** À deux : on compare les trajets à la fin ; `relais` : le prénom de la personne à qui passer l'appareil, au premier tour. */
+    duo?: boolean;
+    relais?: string | null;
     onFini: () => void;
   } = $props();
 
@@ -30,6 +34,8 @@
   untrack(() => { if (format && !formatImpose && !Object.keys(reponses).length) format = null; });
   let index = $state(untrack(() => (format ? aReprendre() : 0)));
   let titre: HTMLHeadingElement | undefined = $state();
+  /** Le jeu est lancé : le bus de l'illustration démarre. */
+  let depart = $state(false);
   const parId = new Map(questions.map(q => [q.id, q]));
   const courante = $derived(parId.get(ordre[index] ?? ""));
   const nbReponses = $derived(ordre.filter(id => (reponses[id] ?? null) !== null).length);
@@ -53,14 +59,20 @@
     titre?.focus();
   }
 
+  /** Ce qui vient après la dernière question : seul, les bus partent ; à deux, on passe la main, puis on compare. */
+  const suite = $derived(relais !== null
+    ? { texte: `C'est au tour ${de(relais)} : ton trajet reste de côté en attendant.`, bouton: `Passer la main à ${relais}` }
+    : duo ? { texte: "Vos deux maisons sont prêtes. On regarde où s'arrêtent vos bus\u00a0?", bouton: "Comparer nos trajets" }
+      : { texte: "Tous les bus attendent à la gare. On regarde lequel te rapproche le plus de chez toi\u00a0?", bouton: "Faire partir les bus" });
+
   function revoirPassees() {
     const i = ordre.findIndex(id => (reponses[id] ?? null) === null);
     index = i === -1 ? 0 : i;
   }
 </script>
 
-<div class="chantier" class:grand={!format || !courante}>
-  <div class="scene"><Rue progression={!format ? 0 : courante ? progression : 1} anime proche={!!courante} bus={!courante && format ? "inconnu" : null} /></div>
+<div class="chantier" class:grand={!format || !courante} class:pose={format && courante}>
+  <div class="scene"><Rue progression={!format ? 0 : courante ? progression : 1} anime proche={!!courante} bus={!courante && format ? "inconnu" : null} {depart} /></div>
   <div class="texte">
 {#if !format}
   <h1 tabindex="-1">Maintenant, tes idées</h1>
@@ -92,9 +104,9 @@
     <p class="chapo">Tu as répondu à {nbReponses} question{nbReponses > 1 ? "s" : ""}. Il en faut au moins {MIN_REPONSES} pour que les bus sachent où aller.</p>
     <p><button class="principal" onclick={revoirPassees}>Revoir les questions passées</button></p>
   {:else}
-    <p class="chapo">{nbReponses} réponses sur {ordre.length}. Tous les bus attendent à la gare. On regarde lequel te rapproche le plus de chez toi&nbsp;?</p>
+    <p class="chapo">{nbReponses} réponses sur {ordre.length}. {suite.texte}</p>
     <p class="rangee">
-      <button class="principal" onclick={onFini}>Faire partir les bus</button>
+      <button class="principal" onclick={() => { depart = !duo; onFini(); }}>{suite.bouton}</button>
       <button class="discret" onclick={() => (index = ordre.length - 1)}>Revenir aux questions</button>
     </p>
   {/if}
@@ -133,5 +145,19 @@
     .barre { margin: 0; border-radius: 4px; }
     .question { font-size: 32px; margin-inline: -8px; padding-inline: 8px; }
     .choix { margin-top: 18px; }
+  }
+  /* Téléphone couché : la question à gauche, les réponses à droite, toujours sous le pouce. */
+  @media (max-height: 500px) and (min-width: 600px) and (max-width: 1000px) {
+    .chantier { display: block; }
+    .scene, .grand .scene { position: relative; top: auto; height: 34svh; margin: -20px -16px 0; border-radius: 0; }
+    .pose .scene { height: 18svh; }
+    .barre { margin: 0 -16px; border-radius: 0; }
+    .pose .texte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20em); grid-template-rows: auto auto auto 1fr auto; column-gap: 24px; align-items: start; }
+    .pose .texte > :global(*) { grid-column: 1; }
+    .pose .barre { grid-column: 1 / -1; }
+    .question { position: static; margin: 0; padding: 4px 0 10px; font-size: 24px; }
+    .pose .choix { grid-column: 2; grid-row: 2 / 5; align-self: start; position: sticky; top: 6px; gap: 6px; margin: 12px 0 0; }
+    .choix button { min-height: 46px; padding-block: 6px; font-size: 17px; }
+    .pose .navigation { grid-column: 2; grid-row: 5; align-self: start; margin: 4px 0 0; }
   }
 </style>

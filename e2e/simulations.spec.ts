@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { gratterTout } from "./outils";
 
 /**
  * Simulations de bout en bout : des parcours tirés au hasard (graine fixe), et pour chacun on vérifie que tout ce qui
@@ -140,17 +141,15 @@ for (let s = 1; s <= NB; s++) {
     await page.getByRole("button", { name: "Faire partir les bus" }).click();
 
     // Diaporama, étape par étape.
-    await page.getByRole("button", { name: "Gratter la peinture" }).click();
+    const grattes = await gratterTout(page);
+    await page.getByRole("button", { name: "Suivant", exact: true }).click();
     await expect(page.getByRole("heading", { name: "On a gratté la peinture" })).toBeFocused();
     const noms2 = await textes(".diapo .carte-bus .qui strong");
     const resumes2 = await textes(".diapo .carte-bus > .visually-hidden");
     const classes2 = await page.locator(".diapo .avant-apres li").evaluateAll(l => l.map(x => (x.classList.contains("ecart") ? 0 : x.classList.contains("reussite") ? 1 : 2)));
     await page.getByRole("button", { name: "Suivant", exact: true }).click();
-    const tickets = await page.locator(".diapo .bilan .ticket").evaluateAll(l => l.map(t => ({
-      titre: t.querySelector(".titre")!.textContent!, nom: t.querySelector(".qui strong")!.textContent!,
-    })));
     await page.getByRole("button", { name: "Suivant", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Partage ton trajet" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Partage ton ticket" })).toBeFocused();
     await page.getByRole("button", { name: "Voir mon récap" }).click();
     await expect(page.getByRole("heading", { name: "Ton récap" })).toBeVisible();
 
@@ -161,7 +160,7 @@ for (let s = 1; s <= NB; s++) {
         nom: li.querySelector(".nom")!.textContent!, bus: li.querySelector(".bus-apres")!.textContent!,
         arrets: li.querySelector(".distance")!.firstChild!.textContent!, incomplet: li.textContent!.includes("position incomplète"),
       })));
-      const tab = lignes.map(l => ({ ...l, nom: ns(l.nom), bus: ns(l.bus), a: /pile/.test(l.arrets) ? 0 : Number(l.arrets.match(/\d+/)![0]) }));
+      const tab = lignes.map(l => ({ ...l, nom: ns(l.nom), bus: ns(l.bus), a: /porte/.test(l.arrets) ? 0 : Number(l.arrets.match(/\d+/)![0]) }));
       return tab;
     };
     const tab = await lireTableau();
@@ -210,12 +209,15 @@ for (let s = 1; s <= NB; s++) {
     const beau = favoris.at(-1), pareil = tab.every(t => t.a === tab[0]!.a), rapproche = tab[0]!.a < 10;
     const decu = beau && beau.a > tab[0]!.a ? beau.nom : undefined;
 
-    // 3. Tickets de la morale : le coup de cœur qui t'éloigne (s'il y en a un), puis celui qui te rapproche le plus.
+
+    // 3. Ce qu'on a gratté en plein écran : le coup de cœur qui t'éloigne (s'il y en a un), puis celui qui te rapproche le plus.
     const intuition = rapproche && !pareil && favoris.some(t => t.nom === tab[0]!.nom);
-    const meilleur = { titre: !rapproche ? "Le moins loin" : intuition ? "Ton intuition" : decu ? "La surprise" : "Ton bus", nom: tab[0]!.nom };
-    const titreFavori = favoris.length > 1 ? (haut === "adore" ? "Un de tes coups de cœur" : "Un de tes bus préférés") : haut === "adore" ? "Ton coup de cœur" : "Ton bus préféré";
-    const attenduTickets = pareil ? [] : decu ? [{ titre: titreFavori, nom: decu }, meilleur] : [meilleur];
-    expect(tickets.map(t => ({ titre: ns(t.titre), nom: ns(t.nom) })), ctx).toEqual(attenduTickets);
+    const surprise = ["pas", "jamais", "bof", "inconnu"].includes(bacs[tab[0]!.nom]!);
+    const meilleur = pareil ? { verdict: "Égalité parfaite", nom: "Tous tes bus" }
+      : { verdict: !rapproche ? "Le moins loin de chez toi" : intuition ? "Tu avais vu juste !" : surprise ? "La surprise !" : "Le voilà !", nom: tab[0]!.nom };
+    const chute = decu && effetAttendu(bacs[decu]!, peinture[decu]!);
+    const verdictFavori = chute === "panne" ? "Aïe, la déception !" : chute === "cale" ? "Ce bus a calé en route" : "Pas le plus proche";
+    expect(grattes.map(g => ({ verdict: ns(g.verdict), nom: ns(g.nom) })), ctx).toEqual(decu ? [{ verdict: verdictFavori, nom: decu }, meilleur] : [meilleur]);
     // Une fois sur trois : 1 à 3 thèmes qui comptent double (« Ce qui compte pour toi »), choisis au hasard.
     const prioritaires: string[] = [];
     if (s % 3 === 0) {

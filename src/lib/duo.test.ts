@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Position, Reponse } from "./calcul";
-import { comparer, type Partie } from "./duo";
+import { comparer, type Comparaison, type Partie } from "./duo";
+import { accrocheDuo, duoAPartager } from "./partage";
 
 const qs = ["q1", "q2", "q3", "q4"];
 const partie = (r: Reponse[]): Partie => ({ bacs: {}, ordre: qs, reponses: Object.fromEntries(qs.map((q, i) => [q, r[i]!])) });
@@ -39,5 +40,28 @@ describe("comparer", () => {
   it("ignore les questions passées par l'un des deux", () => {
     const c = comparer(partie([2, null, 2, 2]), partie([2, 2, null, 2]), ["x"], positions);
     expect(c.communes).toBe(2);
+  });
+});
+
+describe("le ticket à deux", () => {
+  const c = (maisons: number, accord: number, desaccord: number): Comparaison => ({ maisons, communes: 20, accord, desaccord, lignes: [], commun: { id: "x", a: 0, b: 0, rang: 1 }, aussiBien: 0 });
+  const norm = (s: string) => s.replace(/\u00a0/g, " ");
+
+  it("dit la distance comme on parle d'un quartier", () => {
+    expect([0, 1, 3, 4, 7, 8, 12, 13, 20].map(n => norm(accrocheDuo(n)))).toEqual([
+      "Même porte, mêmes idées !", "On habite la même rue !", "On habite la même rue !", "On est du même quartier !", "On est du même quartier !",
+      "Pas le même quartier !", "Pas le même quartier !", "Aux deux bouts de la ligne !", "Aux deux bouts de la ligne !"]);
+  });
+  it("ne donne les prénoms que si on le demande, avec la bonne élision, et tient sur X", () => {
+    const d = duoAPartager(c(9, 6, 4), ["Camille", "Alexandre"]);
+    expect(norm(d.texte(false))).toBe("Pas le même quartier ! 9 arrêts entre nos deux maisons. Sur 20 questions en commun : 6 fois du même côté, 4 fois de côtés opposés.");
+    expect(norm(d.texte(true))).toContain("9 arrêts entre la maison de Camille et celle d'Alexandre.");
+    expect(norm(d.description(false))).not.toMatch(/Camille|Alexandre/);
+    const long = duoAPartager(c(20, 0, 20), ["Marie-Bernadette", "Jean-Christophe"]);
+    expect(`${long.texte(true)} ${long.appel} #LeBonBus2027`.length + 24).toBeLessThanOrEqual(280);
+  });
+  it("à une porte ou à un arrêt : pas de faute d'accord", () => {
+    expect(norm(duoAPartager(c(0, 20, 0), ["A", "B"]).texte(false))).toContain("Aucun arrêt entre nos deux maisons.");
+    expect(norm(duoAPartager(c(1, 18, 0), ["A", "B"]).texte(false))).toContain("1 arrêt entre nos deux maisons.");
   });
 });
