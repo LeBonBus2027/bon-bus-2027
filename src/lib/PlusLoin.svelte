@@ -1,33 +1,40 @@
-<script lang="ts" module>
-  /** Un texte « Pour aller plus loin » (data/explications.json, produit par scripts/explications.mjs). */
-  export interface Bloc { titre: string; elements: string[] }
-  export interface Explication {
-    contexte: Bloc | null;
-    preuves: Bloc[];
-    aussi: string[];
-    choix: string[];
-    sources: { titre: string; url: string }[];
-  }
-</script>
-
 <script lang="ts">
   import Icone from "./Icone.svelte";
   import { dateLongue, redaction } from "./candidats";
+  import { chargerExplication, minutesDeLecture, type Bloc, type Explication } from "./explications";
+
   /**
    * « De quoi parle-t-on ? » sous chaque question : un grand bouton qui déplie l'explication (le même texte quelle que
    * soit la réponse). Quatre volets en onglets (le contexte, les preuves, à savoir aussi, ce qui reste un choix), le premier ouvert
    * d'office, et les sources en bas. Le texte vient d'un fichier de données : il est affiché comme du texte, jamais
    * comme du HTML ; seul le gras (**…**) est mis en forme.
    */
-  let { id, texte, ouvert = $bindable(false) }: {
+  let { id, suivante, ouvert = $bindable(false) }: {
     id: string;
-    texte: Explication;
+    /** Question d'après : si le volet est déplié, son texte est préparé d'avance. */
+    suivante?: string;
     /** Déplié ou non ; gardé d'une question à l'autre par la page des questions. */
     ouvert?: boolean;
   } = $props();
 
+  // Le texte n'est téléchargé que si on le déplie.
+  let recu = $state.raw<{ id: string; texte: Explication } | null>(null);
+  let echec = $state(false);
+  let essai = $state(0);
+  const texte = $derived(recu?.id === id ? recu.texte : null);
+  $effect(() => {
+    void essai;
+    if (!ouvert) return;
+    const q = id;
+    let annule = false;
+    echec = false;
+    chargerExplication(q).then(t => { if (!annule) recu = { id: q, texte: t }; }, () => { if (!annule) echec = true; });
+    if (suivante) chargerExplication(suivante).catch(() => undefined);
+    return () => { annule = true; };
+  });
+
   type Volet = { cle: string; libelle: string; blocs: Bloc[] };
-  const volets = $derived<Volet[]>([
+  const volets = $derived<Volet[]>(!texte ? [] : [
     ...(texte.contexte ? [{ cle: "contexte", libelle: "Le contexte", blocs: [texte.contexte] }] : []),
     ...(texte.preuves.length ? [{ cle: "preuves", libelle: "Les preuves", blocs: texte.preuves }] : []),
     { cle: "aussi", libelle: "À savoir aussi", blocs: [{ titre: "Ce qu'il faut savoir aussi", elements: texte.aussi }] },
@@ -37,9 +44,8 @@
   let actif = $state(0);
   // Nouvelle question : on revient au premier volet.
   $effect(() => { void id; actif = 0; });
-  const volet = $derived(volets[Math.min(actif, volets.length - 1)]!);
-  /** Temps de lecture, à 200 mots par minute. */
-  const minutes = $derived(Math.max(1, Math.round(volets.flatMap(v => v.blocs.flatMap(b => b.elements)).join(" ").split(/\s+/).length / 200)));
+  const volet = $derived(volets[Math.min(actif, volets.length - 1)]);
+  const minutes = $derived(minutesDeLecture(id) ?? 1);
 
   const boutons: HTMLButtonElement[] = [];
   function clavier(e: KeyboardEvent, i: number) {
@@ -85,6 +91,7 @@
 
   {#if ouvert}
   <div class="corps" id="corps-plus-loin-{id}">
+  {#if texte && volet}
 
   <div class="onglets" role="tablist" aria-label="Volets de l'explication">
     {#each volets as v, i (v.cle)}
@@ -130,6 +137,11 @@
     </ol>
     <p class="verifie">Texte rédigé par {redaction.auteur}, vérifié le {dateLongue(redaction.date)}.</p>
   </details>
+  {:else if echec}
+    <p class="chargement" role="alert">Le texte n'a pas pu être chargé. <button onclick={() => (essai += 1)}>Réessayer</button></p>
+  {:else}
+    <p class="chargement discret" role="status">Chargement…</p>
+  {/if}
   </div>
   {/if}
 </section>
@@ -182,4 +194,5 @@
   .verifie { margin: 0 0 6px; font-size: 15px; }
   .domaine { font-size: 14.5px; }
   @media (prefers-reduced-motion: reduce) { .contenu, .corps { animation: none; } }
+  .chargement { min-height: 220px; margin: 0; padding: 16px; }
 </style>

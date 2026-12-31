@@ -4,7 +4,7 @@ import type { Position } from "./calcul";
 import { positions, questions, type Question } from "./donnees";
 import { tirerQuestions } from "./tirage";
 
-const q = (id: string): Question => ({ id, numero: 0, texte: id, aide: null, themes: ["sante"], quiz_rapide: false });
+const q = (id: string): Question => ({ id, texte: id, themes: ["sante"], quiz_rapide: false });
 
 describe("questionsPourAffiner", () => {
   const pos: Record<string, Record<string, Position>> = {

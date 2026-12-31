@@ -22,17 +22,18 @@
   // Onglets courts à l'écran (prénoms), complets pour les lecteurs d'écran (« Trajet de … »).
   const ONGLETS = $derived([[ "Trajet de ", noms[0]], ["Trajet de ", noms[1]], ["", "Ensemble"]] as const);
 
-  async function choisir(i: 0 | 1 | 2) {
+  async function choisir(i: 0 | 1 | 2, auClavier = false) {
     onglet = i;
     await tick();
+    // Aux flèches, on reste dans la barre d'onglets.
+    if (auClavier) { document.getElementById(`onglet-${i}`)?.focus(); return; }
     document.getElementById(`panneau-${i}`)?.querySelector<HTMLElement>("h1, h2")?.focus();
   }
 
   function clavier(e: KeyboardEvent) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     e.preventDefault();
-    choisir(((onglet + (e.key === "ArrowRight" ? 1 : 2)) % 3) as 0 | 1 | 2);
-    document.getElementById(`onglet-${onglet}`)?.focus();
+    choisir(((onglet + (e.key === "ArrowRight" ? 1 : 2)) % 3) as 0 | 1 | 2, true);
   }
 
   const proximite = (n: number) =>
@@ -71,7 +72,7 @@
     <h2>Le bus qui vous rapproche tous les deux</h2>
     <div class="ticket">
       <p class="qui-commun"><Photo id={commun.id} taille={56} /> <strong>{commun.nom}</strong></p>
-      {#each [[noms[0], comp.commun.a], [noms[1], comp.commun.b]] as [nom, d] (nom)}
+      {#each [[noms[0], comp.commun.a], [noms[1], comp.commun.b]] as [nom, d], i (i)}
         {@render jauge(nom as string, d as number)}
       {/each}
     </div>

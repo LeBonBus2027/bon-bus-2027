@@ -20,6 +20,8 @@
   // Un dessin caché de chaque bus, sérialisé en image pour le ticket.
   let dessins = $state<Partial<Record<Niveau, SVGSVGElement>>>({});
   let apercu = $state<string | null>(null);
+  /** L'image de l'aperçu, prête à partir : le partage s'ouvre tout de suite. Vide tant qu'elle ne correspond pas à la case « noms ». */
+  let pret: File | null = null;
   // On partage l'accueil, jamais un résultat : ni réponse ni classement dans l'adresse.
   const lien = `${location.origin}${location.pathname}`;
   const APPEL = "Et toi, quel bus te ramène chez toi ?";
@@ -55,10 +57,12 @@
   $effect(() => {
     void avecNoms;
     if (NIVEAUX.some(n => !dessins[n.cle])) return;
+    pret = null;
     let annule = false;
     let url: string | null = null;
     creerImage().then(f => {
       if (annule) return;
+      pret = f;
       url = URL.createObjectURL(f);
       apercu = url;
     }).catch(() => { apercu = null; });
@@ -71,7 +75,7 @@
     message = "";
     try {
       if (!navigator.share) { message = "Ton navigateur ne propose pas le partage direct : choisis un réseau ci-dessous."; return; }
-      const fichier = await creerImage().catch(() => null);
+      const fichier = pret ?? await creerImage().catch(() => null);
       if (fichier && navigator.canShare?.({ files: [fichier] })) await navigator.share({ files: [fichier], text: texte, url: lien });
       else await navigator.share({ text: texte, url: lien });
     } catch (err) {
@@ -101,7 +105,7 @@
 
   async function telecharger() {
     try {
-      const f = await creerImage();
+      const f = pret ?? await creerImage();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(f);
       a.download = f.name;

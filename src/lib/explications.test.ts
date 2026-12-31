@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import brut from "../../data/explications.json";
 import monvote from "../../data/monvote.json";
 import { questions } from "./donnees";
-import type { Explication } from "./PlusLoin.svelte";
+import { chargerExplication, minutesDeLecture, type Explication } from "./explications";
 
 /** « Pour aller plus loin » : un texte par question, le même pour tout le monde, sans nom de candidat ni de parti. */
 const TEXTES = brut as Record<string, Explication>;
@@ -15,6 +15,14 @@ const tout = (e: Explication) => [
 describe("textes « Pour aller plus loin »", () => {
   it("existent pour chaque question, et pour aucune autre", () => {
     expect(Object.keys(TEXTES).sort()).toEqual(questions.map(q => q.id).sort());
+  });
+
+  it("se chargent paquet par paquet, à l'identique, avec un temps de lecture", async () => {
+    for (const [id, e] of Object.entries(TEXTES)) {
+      expect(await chargerExplication(id), id).toEqual(e);
+      expect(minutesDeLecture(id), id).toBeGreaterThanOrEqual(1);
+    }
+    await expect(chargerExplication("q999")).rejects.toThrow();
   });
 
   it("ont les quatre volets remplis et au moins une source en https", () => {

@@ -24,8 +24,11 @@ export const selection = sondages;
 
 /** Explications « De quoi parle-t-on ? » : auteur et date de la dernière vérification (data/redaction.json). */
 export { default as redaction } from "../../data/redaction.json";
+// Heure de Paris imposée : sinon, aux Antilles ou en Guyane, « 2026-11-04 » s'afficherait 3 novembre.
 /** Date en toutes lettres : « 4 novembre 2026 ». */
-export const dateLongue = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+export const dateLongue = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" });
+/** « 04/11/2026 ». */
+export const dateCourte = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
 /**
  * Silence des sondages (loi n° 77-808 du 19 juillet 1977, article 11) : aucun sondage publié ni commenté
  * la veille et le jour de chaque tour. Par prudence, du vendredi 0 h au lundi 0 h, heure de Paris,

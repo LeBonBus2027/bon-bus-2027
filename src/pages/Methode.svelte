@@ -1,6 +1,6 @@
 <script lang="ts">
   import { COUVERTURE_MIN, MIN_REPONSES, R0 } from "../lib/calcul";
-  import { candidats, dateLongue, enSilence, meta, questions, redaction, retenusParDefaut, selection } from "../lib/donnees";
+  import { candidats, dateCourte, dateLongue, enSilence, meta, questions, redaction, retenusParDefaut, selection } from "../lib/donnees";
 </script>
 
 <h1 tabindex="-1">Comment ça marche</h1>
@@ -10,7 +10,7 @@
 <p>Les {questions.length} questions et les positions des {candidats.length} candidats viennent de <a href="https://monvote2027.fr/donnees" target="_blank" rel="noopener noreferrer">MonVote2027</a>, un outil citoyen indépendant qui source chaque position (programmes, déclarations, votes). Nous n'en modifions aucune. Une erreur sur une position ? Signale-la directement à MonVote2027 : la correction arrivera ici à l'import suivant.</p>
 <p>Les explications « De quoi parle-t-on ? » sous chaque question sont rédigées par LeBonBus2027, d'après les sources citées sous chacune. Textes et sources vérifiés le {dateLongue(redaction.date)}. Voir plus bas comment elles sont écrites.</p>
 <p>Les portraits des candidats viennent de Wikimedia Commons, sous licence libre, choisis selon les mêmes critères pour tous. Leurs auteurs sont crédités sur la page <a href="#a-propos">À propos</a>.</p>
-<p class="petit discret">Version des données : explications vérifiées le {new Date(redaction.date).toLocaleDateString("fr-FR")}, positions importées de MonVote2027 le {new Date(meta.date_import).toLocaleDateString("fr-FR")}, empreinte <code>{meta.empreinte.slice(0, 16)}…</code></p>
+<p class="petit discret">Version des données : explications vérifiées le {dateCourte(redaction.date)}, positions importées de MonVote2027 le {dateCourte(meta.date_import)}, empreinte <code>{meta.empreinte.slice(0, 16)}…</code></p>
 
 <h2>Les explications « De quoi parle-t-on ? »</h2>
 <p>Sous chaque question, un bouton « De quoi parle-t-on ? » déplie une explication en quatre volets : le contexte, ce que disent les preuves, ce qu'il faut savoir aussi, et ce qui reste un choix de valeurs. C'est le même texte pour tout le monde, quelle que soit ta réponse, et il ne cite aucun candidat ni aucun parti.</p>
@@ -26,7 +26,7 @@
 {#if enSilence}
 <p>La loi interdit de publier ou de commenter des sondages la veille et le jour du vote. Pendant cette période, on te propose donc tous les candidats, sans présélection.</p>
 {:else}
-<p>Pour que le classement reste rapide, on te propose d'office les candidats à <strong>{selection.seuil} % ou plus</strong> dans la moyenne des sondages du premier tour ({retenusParDefaut.length} candidats). Source : <a href={selection.url} target="_blank" rel="noopener noreferrer">{selection.source}</a>, au {new Date(selection.date).toLocaleDateString("fr-FR")}. Ce seuil est le même que celui du remboursement des frais de campagne. La veille et le jour de chaque tour, comme la loi l'impose, le site ne mentionne plus aucun sondage et propose tous les candidats.</p>
+<p>Pour que le classement reste rapide, on te propose d'office les candidats à <strong>{selection.seuil} % ou plus</strong> dans la moyenne des sondages du premier tour ({retenusParDefaut.length} candidats). Source : <a href={selection.url} target="_blank" rel="noopener noreferrer">{selection.source}</a>, au {dateCourte(selection.date)}. Ce seuil est le même que celui du remboursement des frais de campagne. La veille et le jour de chaque tour, comme la loi l'impose, le site ne mentionne plus aucun sondage et propose tous les candidats.</p>
 {/if}
 <p>Tous les autres candidats référencés restent disponibles : tu peux les ajouter à ta gare en un geste. Le calcul est fait pour tous les candidats ; si le bus d'un candidat que tu n'as pas ajouté s'arrête plus près de chez toi que les tiens, on te le signale.</p>
 

@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import Bus from "../lib/Bus.svelte";
   import Icone from "../lib/Icone.svelte";
-  import Photo from "../lib/Photo.svelte";
+  import Photo, { urlPhoto } from "../lib/Photo.svelte";
   import { candidats, enSilence, selection, type Candidat } from "../lib/candidats";
   import { NIVEAUX, BAC, type Niveau } from "../lib/niveaux";
 
@@ -13,16 +13,21 @@
     onFini: () => void;
   } = $props();
 
-  // Si tout est déjà rangé (retour en arrière), on rouvre directement le récapitulatif.
-  let index = $state(untrack(() => (Object.keys(bacs).length >= ordre.length ? ordre.length : 0)));
+  // Retour en arrière : on reprend au premier candidat pas encore rangé, ou au récapitulatif si tout l'est.
+  const aRanger = () => { const i = ordre.findIndex(c => !(c.id in bacs)); return i === -1 ? ordre.length : i; };
+  let index = $state(untrack(aRanger));
   const courant = $derived(ordre[index]);
   // Comparaison par identifiant : les objets de `ordre` sont des proxys réactifs, pas les objets d'origine.
   const presents = $derived(new Set(ordre.map(c => c.id)));
   const autres = $derived(candidats.filter(c => !presents.has(c.id)).sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
   let titre: HTMLHeadingElement | undefined = $state();
 
-  function choisir(niveau: Niveau) {
-    if (!courant) return;
+  // Le portrait suivant est prêt avant qu'on y arrive.
+  $effect(() => { const url = urlPhoto(ordre[index + 1]?.id ?? ""); if (url) new Image().src = url; });
+
+  function choisir(niveau: Niveau, ev: MouseEvent) {
+    // Second appui d'un double appui : il rangerait le candidat suivant sans qu'on l'ait vu.
+    if (!courant || ev.detail > 1) return;
     bacs[courant.id] = niveau;
     // Après une modification depuis le récapitulatif, on y retourne directement.
     const suivant = ordre.findIndex((c, i) => i > index && !(c.id in bacs));
@@ -62,7 +67,7 @@
       <p class="consigne">Spontanément, sans réfléchir, il te fait quel effet&nbsp;?</p>
       <div class="bacs" role="group" aria-label="Ton ressenti sur {courant.nom}">
         {#each NIVEAUX as n (n.cle)}
-          <button class:actif={bacs[courant.id] === n.cle} aria-pressed={bacs[courant.id] === n.cle} onclick={() => choisir(n.cle)}>
+          <button class:actif={bacs[courant.id] === n.cle} aria-pressed={bacs[courant.id] === n.cle} onclick={ev => choisir(n.cle, ev)}>
             <svg viewBox="-20 -8 230 104" aria-hidden="true"><Bus niveau={n.cle} /></svg>
             <span>{n.bac}</span>
           </button>
@@ -108,7 +113,7 @@
 
   {#if autres.length}
     <details class="boite ajout">
-      <summary>Ajouter des candidats ({autres.length} autres)</summary>
+      <summary>Ajouter des candidats ({autres.length} autre{autres.length > 1 ? "s" : ""})</summary>
       <p class="discret petit">{#if !enSilence}Ces candidats sont sous {selection.seuil} % dans la moyenne des sondages, ou n'y figurent pas.{" "}{/if}Coche ceux que tu veux voir partir de la gare, puis ajoute-les.</p>
       <ul>
         {#each autres as c (c.id)}

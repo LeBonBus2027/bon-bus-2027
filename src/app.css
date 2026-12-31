@@ -6,8 +6,8 @@
  * Polices (licence OFL, hébergées ici) : Sofia Sans, le caractère de signalétique de la ville de Sofia, et sa version
  * extra-étroite pour les titres ; Doto, à points, pour la girouette et l'afficheur.
  */
-@font-face { font-family: "Sofia Sans"; src: url("./polices/sofia-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
-@font-face { font-family: "Sofia Etroite"; src: url("./polices/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+@font-face { font-family: "Sofia Sans"; src: url("./polices/sofia-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 450 900; font-display: swap; }
+@font-face { font-family: "Sofia Etroite"; src: url("./polices/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2"); font-weight: 800 900; font-display: swap; }
 @font-face { font-family: "Doto"; src: url("./polices/doto-latin-full-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root {
@@ -95,7 +95,7 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--trait) var(--fond); }
+html { overscroll-behavior-y: contain; -webkit-text-size-adjust: 100%; scrollbar-color: var(--trait) var(--fond); }
 ::selection { background: var(--jaune); color: var(--marque); }
 
 body {

@@ -1,12 +1,8 @@
 <script lang="ts" module>
-  import brut from "../../data/photos.json";
+  import photos from "virtual:photos";
 
-  export interface InfoPhoto {
-    fichier: string; licence: string; auteur: string; date: string; page: string; local: string;
-    cadrage?: { zoom: number; x: number; y: number };
-  }
-  /** Portraits libres de Wikimedia Commons, hébergés avec le site (data/photos.json, scripts/photos-commons.mjs). */
-  export const PHOTOS = brut as Record<string, InfoPhoto>;
+  /** Portraits libres de Wikimedia Commons, hébergés avec le site (data/photos.json, scripts/photos-commons.mjs). Crédits : page À propos. */
+  export const PHOTOS = photos;
   export const urlPhoto = (id: string) => (PHOTOS[id] ? import.meta.env.BASE_URL + PHOTOS[id].local : null);
 </script>
 

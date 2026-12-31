@@ -5,14 +5,14 @@
   import { grandTheme, questions } from "../lib/donnees";
   import Icone from "../lib/Icone.svelte";
   import Rue from "../lib/Rue.svelte";
-  import PlusLoin, { type Explication } from "../lib/PlusLoin.svelte";
+  import PlusLoin from "../lib/PlusLoin.svelte";
 
-  let { reponses = $bindable(), ordre = $bindable(), format = $bindable(), debut = 0, onFini }: {
+  let { reponses = $bindable(), ordre = $bindable(), format = $bindable(), formatImpose = false, onFini }: {
     reponses: Record<string, Reponse>;
     ordre: string[];
     format: 20 | 100 | null;
-    /** Question où reprendre (après « Affine ton résultat », on reprend après les questions déjà posées). */
-    debut?: number;
+    /** À deux : la seconde personne répond aux mêmes questions que la première. */
+    formatImpose?: boolean;
     onFini: () => void;
   } = $props();
 
@@ -24,18 +24,19 @@
     { valeur: -2, libelle: "Pas du tout d'accord" },
   ];
 
-  let index = $state(untrack(() => debut));
+  // On reprend à la première question pas encore vue : après « Affine ton résultat », ou en revenant avec le bouton du navigateur.
+  const aReprendre = () => { const i = ordre.findIndex(id => !(id in reponses)); return i === -1 ? ordre.length : i; };
+  // Revenu en arrière avant la première réponse : on peut encore changer de version.
+  untrack(() => { if (format && !formatImpose && !Object.keys(reponses).length) format = null; });
+  let index = $state(untrack(() => (format ? aReprendre() : 0)));
   let titre: HTMLHeadingElement | undefined = $state();
   const parId = new Map(questions.map(q => [q.id, q]));
   const courante = $derived(parId.get(ordre[index] ?? ""));
   const nbReponses = $derived(ordre.filter(id => (reponses[id] ?? null) !== null).length);
   const progression = $derived(ordre.length ? index / ordre.length : 0);
 
-  // « De quoi parle-t-on ? » : 100 textes (≈ 100 ko compressés), chargés à part pour ne pas alourdir l'accueil.
-  let explications: Record<string, Explication> | null = $state(null);
   // « De quoi parle-t-on ? » replié au départ ; si tu le déplies, il reste déplié aux questions suivantes.
   let explicationOuverte = $state(false);
-  $effect(() => { if (format && !explications) import("../../data/explications.json").then(m => (explications = m.default as Record<string, Explication>)); });
 
   function lancer(f: 20 | 100) {
     format = f;
@@ -44,8 +45,9 @@
     index = 0;
   }
 
-  function repondre(valeur: Reponse) {
-    if (!courante) return;
+  function repondre(valeur: Reponse, ev: MouseEvent) {
+    // Second appui d'un double appui : il répondrait à la question suivante sans qu'on l'ait lue.
+    if (!courante || ev.detail > 1) return;
     reponses[courante.id] = valeur;
     index += 1;
     titre?.focus();
@@ -73,20 +75,16 @@
   <p class="compteur" aria-live="polite">Question {index + 1} sur {ordre.length} · <span class="discret">{grandTheme(courante)}</span></p>
 
   <h1 tabindex="-1" bind:this={titre} class="question">{courante.texte}</h1>
-  {#if explications?.[courante.id]}
-    <PlusLoin id={courante.id} texte={explications[courante.id]!} bind:ouvert={explicationOuverte} />
-  {:else if !explications}
-    <div class="attente" aria-hidden="true"></div>
-  {/if}
+  <PlusLoin id={courante.id} suivante={ordre[index + 1]} bind:ouvert={explicationOuverte} />
 
   <div class="choix" role="group" aria-label="Ta réponse">
     {#each CHOIX as c (c.valeur)}
-      <button class:actif={reponses[courante.id] === c.valeur} aria-pressed={reponses[courante.id] === c.valeur} onclick={() => repondre(c.valeur)}>{c.libelle}</button>
+      <button class:actif={reponses[courante.id] === c.valeur} aria-pressed={reponses[courante.id] === c.valeur} onclick={ev => repondre(c.valeur, ev)}>{c.libelle}</button>
     {/each}
   </div>
   <p class="rangee navigation">
     {#if index > 0}<button class="discret" onclick={() => (index -= 1)}><Icone nom="retour" /> Précédente</button>{/if}
-    <button class="discret passer" onclick={() => repondre(null)}>Passer</button>
+    <button class="discret passer" onclick={ev => repondre(null, ev)}>Passer</button>
   </p>
 {:else}
   <h1 tabindex="-1">Ta maison est construite</h1>
@@ -121,7 +119,6 @@
 
   /* La question reste visible en haut de l'écran pendant qu'on lit « De quoi parle-t-on ? » et les réponses. */
   .question { font-family: var(--texte); font-size: clamp(22px, 5.6vw, 28px); font-weight: 800; line-height: 1.2; letter-spacing: 0; position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 8px 16px 12px; background: var(--fond); }
-  .attente { height: 60px; margin: 6px 0 14px; border-radius: 14px; background: var(--carte); }
   .choix { display: grid; gap: 8px; margin: 14px 0 8px; }
   .choix button { text-align: left; min-height: 54px; padding-inline: 20px; font-size: 18.5px; border-color: transparent; box-shadow: 0 1px 2px rgb(11 31 58 / 0.12); }
   .choix button.actif { background: var(--encre); color: var(--fond); }

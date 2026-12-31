@@ -83,11 +83,13 @@
   // Après l'arrivée, la peinture est grattée : chaque bus prend l'apparence de ce qu'il vaut vraiment pour toi.
   let gratte = $state(false);
   let passer = false;
+  /** Écran quitté : plus rien ne doit bouger (ni faire défiler la page). */
+  let demonte = false;
   // Rétroviseur : null = position finale ; k = rejouer l'état après la k-ième étape (0 = départ).
   let curseur = $state<number | null>(null);
   let enMouvement = $state(false);
   const NB_ETAPES = r.passages.length;
-  const arreter = () => passer;
+  const arreter = () => passer || demonte;
 
   const bus = $derived(mesBus.map(c => ({
     id: c.id, niveau: gratte ? revelation.peinture[c.id] ?? "bof" : bacs[c.id] ?? "inconnu", ligne: ligneDe(c.id), d: distances[c.id]!,
@@ -103,9 +105,11 @@
   const etiquettes = $derived(etiquettesPour(montres, ligneDe, voie, revelation.meilleur.candidat.id, unite, PORTRAIT, cadre));
 
   /** Déplace tous les bus vers des distances cibles, en douceur. */
+  let dernierDeplacement = 0;
   async function deplacer(cible: (id: string) => number, ms: number, chaqueImage?: () => void) {
-    const depart = { ...distances };
+    const depart = { ...distances }, n = ++dernierDeplacement;
     await animer(ms, t => {
+      if (n !== dernierDeplacement) return;   // un déplacement plus récent a pris le relais
       for (const c of mesBus) distances[c.id] = depart[c.id]! + (cible(c.id) - depart[c.id]!) * t;
       chaqueImage?.();
     }, arreter);
@@ -115,15 +119,17 @@
     phase = "route";
     const duree = r.passages.length > 20 ? 1100 : 380;
     for (const p of r.passages) {
-      if (passer) break;
+      if (arreter()) break;
       statut = p.libelle;
       await deplacer(id => trajets.get(id)!.etapes[p.index] ?? R0, duree, () => suivre());
     }
+    if (demonte) return;
     for (const c of mesBus) distances[c.id] = trajets.get(c.id)!.distance;
     passer = false;
     statut = "";
     phase = "diapo";
     await tick();
+    if (demonte) return;
     // Le diaporama s'ouvre sous la ville : on remonte le cadre en haut de l'écran pour voir les deux.
     document.querySelector(".carte")?.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block: "start" });
     await recentrer();
@@ -137,6 +143,8 @@
 
   /** Depuis le récap : on rejoue le diaporama de fin, sous la carte. */
   async function revoir() {
+    selectionne = null;
+    if (curseur !== null) { rejouer(NB_ETAPES); curseur = null; }
     phase = "diapo";
     await tick();
     document.querySelector(".carte")?.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block: "start" });
@@ -186,8 +194,9 @@
     }
     curseur = null;
     enMouvement = true;
+    const n = dernierDeplacement + 1;
     await deplacer(id => trajets.get(id)!.distance, 700);
-    enMouvement = false;
+    if (n === dernierDeplacement) enMouvement = false;
   }
 
   function rejouer(k: number) {
@@ -196,13 +205,13 @@
   }
 
   // Questions pas encore posées (ni répondues ni passées).
-  const restantes = untrack(() => questions.filter(q => !ordre.includes(q.id)).map(q => q.id));
+  const restantes = untrack(() => questions.filter(q => !(q.id in reponses)).map(q => q.id));
 
   /** 10 questions là où les 3 bus les plus proches divergent le plus, ou toutes les restantes (mélangées). */
   function affiner(mode: "cible" | "tout") {
     onAffiner?.(mode === "tout"
       ? melanger(restantes)
-      : questionsPourAffiner(ordre, classement.slice(0, 3).map(c => c.candidat.id), positions, questions));
+      : questionsPourAffiner(Object.keys(reponses), classement.slice(0, 3).map(c => c.candidat.id), positions, questions));
   }
 
   /** Touché sur la carte ou « Pourquoi ? » dans le tableau. */
@@ -226,7 +235,7 @@
 
   onMount(() => {
     const minuteur = setTimeout(partir, 600);
-    return () => { passer = true; clearTimeout(minuteur); };
+    return () => { demonte = true; clearTimeout(minuteur); };
   });
 </script>
 

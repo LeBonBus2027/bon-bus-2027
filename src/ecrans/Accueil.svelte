@@ -66,6 +66,8 @@
   <div class="attente" aria-hidden="true"></div>
 {:then { default: BandeAnnonce }}
   <BandeAnnonce onPasser={() => partir?.focus()} />
+{:catch}
+  <!-- Pas de bande-annonce : le jeu se comprend sans. -->
 {/await}
 
 <p class="prive"><Icone nom="cadenas" taille={26} /> <span>Rien n'est enregistré : tout se passe dans ton navigateur et disparaît quand tu fermes la page. Pas de compte, pas de cookie, pas de pub.</span></p>

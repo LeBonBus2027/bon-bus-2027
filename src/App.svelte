@@ -2,7 +2,7 @@
   import { onMount, tick } from "svelte";
   import { melanger } from "./lib/aleatoire";
   import type { Reponse } from "./lib/calcul";
-  import { candidats, enSilence, meta, redaction, retenusParDefaut, selection } from "./lib/candidats";
+  import { dateCourte, candidats, enSilence, meta, redaction, retenusParDefaut, selection } from "./lib/candidats";
   import type { Niveau } from "./lib/niveaux";
   import Accueil from "./ecrans/Accueil.svelte";
   import Bus from "./lib/Bus.svelte";
@@ -19,7 +19,8 @@
     duo: () => import("./ecrans/Duo.svelte"),
   };
   onMount(() => {
-    const precharger = () => { ECRANS.questionnaire(); ECRANS.trajet(); };
+    // Un échec ici est sans gravité : l'écran sera redemandé au moment de l'afficher.
+    const precharger = () => { for (const e of [ECRANS.questionnaire, ECRANS.trajet]) e().catch(() => undefined); };
     const id = setTimeout(precharger, 1200);
     return () => clearTimeout(id);
   });
@@ -34,12 +35,13 @@
   let reponses = $state<Record<string, Reponse>>({});
   let ordreQuestions = $state<string[]>([]);
   let format = $state<20 | 100 | null>(null);
-  // Après « Affine ton résultat » : le questionnaire reprend à la première nouvelle question.
-  let debutQuestions = $state(0);
   // Mode duo : deux personnes jouent tour à tour sur le même téléphone ; le premier tour est gardé de côté.
   let duo = $state<{ noms: [string, string]; joueur: 0 | 1; premier: Partie | null } | null>(null);
 
   function commencer(noms: [string, string] | null) {
+    // Revenu à l'accueil puis changé de formule (seul ou à deux) : on repart de zéro. Sinon, on reprend où on en était.
+    if (noms || duo) remettreAZero();
+    if (noms) ECRANS.duo().catch(() => undefined);
     duo = noms ? { noms, joueur: 0, premier: null } : null;
     aller("classement");
   }
@@ -86,27 +88,57 @@
     return () => window.removeEventListener("hashchange", surChangement);
   });
 
-  async function aller(vers: Etape) {
-    etape = vers;
+  // Bouton « retour » du téléphone ou du navigateur : il revient à l'écran précédent, sans rien perdre, au lieu de quitter le site.
+  // Seul le nom de l'écran est noté dans l'historique : ni réponse, ni classement.
+  interface Entree { etape: Etape; partie: number; joueur: 0 | 1 }
+  /** Numéro de la partie en cours : les écrans d'une partie effacée (ou d'avant un rechargement) ne se rouvrent pas. */
+  let partie = performance.timeOrigin;
+  const entree = (): Entree => ({ etape, partie, joueur: duo?.joueur ?? 0 });
+
+  async function montrer() {
     await tick();
     window.scrollTo(0, 0);
     focaliser("#parcours h1");
   }
+  async function aller(vers: Etape) {
+    etape = vers;
+    history.pushState(entree(), "");
+    await montrer();
+  }
+  onMount(() => {
+    history.scrollRestoration = "manual";
+    history.replaceState(entree(), "");
+    const surRetour = (ev: PopStateEvent) => {
+      const e = ev.state as Entree | null;
+      if (!e?.etape || e.etape === etape) return;   // page annexe : c'est l'ancre qui décide
+      if (e.etape !== "accueil") {
+        if (e.partie !== partie) { history.back(); return; }
+        // À deux : on ne revient pas dans le tour de l'autre personne.
+        if (e.joueur !== (duo?.joueur ?? 0)) { history.forward(); return; }
+      }
+      etape = e.etape;
+      montrer();
+    };
+    window.addEventListener("popstate", surRetour);
+    return () => window.removeEventListener("popstate", surRetour);
+  });
 
   function affiner(ids: string[]) {
-    debutQuestions = ordreQuestions.length;
-    ordreQuestions = [...ordreQuestions, ...ids];
+    ordreQuestions = [...ordreQuestions.filter(id => id in reponses), ...ids];
     aller("questionnaire");
   }
 
-  function recommencer() {
+  function remettreAZero() {
+    partie += 1;
     ordreCandidats = retenus();
     bacs = {};
     reponses = {};
     ordreQuestions = [];
     format = null;
-    debutQuestions = 0;
     duo = null;
+  }
+  function recommencer() {
+    remettreAZero();
     aller("accueil");
   }
 
@@ -156,7 +188,7 @@
     <Classement bind:ordre={ordreCandidats} bind:bacs onFini={() => aller("questionnaire")} />
   {:else if etape === "questionnaire"}
     {#await ECRANS.questionnaire() then { default: Questionnaire }}
-      <Questionnaire bind:reponses bind:ordre={ordreQuestions} bind:format debut={debutQuestions} onFini={finQuestions} />
+      <Questionnaire bind:reponses bind:ordre={ordreQuestions} bind:format formatImpose={duo?.joueur === 1} onFini={finQuestions} />
     {:catch}
       {@render nouvelleVersion()}
     {/await}
@@ -184,10 +216,10 @@
     <details class="bloc-sources" open={etape === "accueil"}>
     <summary><h2 class="titre-sources">Sources</h2></summary>
     <ul class="sources">
-      <li><span class="quoi">Questions et positions</span><a href="https://monvote2027.fr" target="_blank" rel="noopener noreferrer">MonVote2027</a><span class="detail">Données du {new Date(meta.date_import).toLocaleDateString("fr-FR")}</span></li>
-      <li><span class="quoi">Explications « De quoi parle-t-on ? »</span><a href="#methode">{redaction.auteur}</a><span class="detail">vérifiées le {new Date(redaction.date).toLocaleDateString("fr-FR")}, sources sous chaque texte</span></li>
+      <li><span class="quoi">Questions et positions</span><a href="https://monvote2027.fr" target="_blank" rel="noopener noreferrer">MonVote2027</a><span class="detail">Données du {dateCourte(meta.date_import)}</span></li>
+      <li><span class="quoi">Explications « De quoi parle-t-on ? »</span><a href="#methode">{redaction.auteur}</a><span class="detail">vérifiées le {dateCourte(redaction.date)}, sources sous chaque texte</span></li>
       {#if !enSilence}
-      <li><span class="quoi">Candidats proposés d'office</span><a href={selection.url} target="_blank" rel="noopener noreferrer">{selection.nom}</a><span class="detail">moyenne des sondages au {new Date(selection.date).toLocaleDateString("fr-FR")}</span></li>
+      <li><span class="quoi">Candidats proposés d'office</span><a href={selection.url} target="_blank" rel="noopener noreferrer">{selection.nom}</a><span class="detail">moyenne des sondages au {dateCourte(selection.date)}</span></li>
       {/if}
       <li><span class="quoi">Portraits</span><a href="#a-propos">Wikimedia Commons</a><span class="detail">auteurs crédités dans « À propos »</span></li>
       <li><span class="quoi">Idée originale</span><a href="https://www.tiktok.com/@4deux_93/video/7688815863260024097" target="_blank" rel="noopener noreferrer">Vidéo de @4deux_93</a><span class="detail">la métaphore des bus</span></li>
