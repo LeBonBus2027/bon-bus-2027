@@ -92,7 +92,7 @@
       "id": "q9",
       "numero": 9,
       "texte": "Le SMIC doit être augmenté significativement.",
-      "aide": "Le SMIC (salaire minimum interprofessionnel de croissance) est fixé à environ 1 443 € nets par mois en 2026. La question porte sur une hausse significative de ce plancher légal, dont les effets sur l'emploi et la compétitivité font débat.",
+      "aide": "Le SMIC (salaire minimum interprofessionnel de croissance) s'élève à environ 1 500 € nets par mois (1 501,94 € depuis le 1er décembre 2026). La question porte sur une hausse significative de ce plancher légal, dont les effets sur l'emploi et la compétitivité font débat.",
       "themes": [
         "social",
         "travail",
@@ -1713,7 +1713,7 @@
       "q5": 2,
       "q6": -2,
       "q7": null,
-      "q8": 1,
+      "q8": 0,
       "q9": 0,
       "q10": 1,
       "q11": -1,
@@ -2728,7 +2728,7 @@
     "polony": {
       "q1": 1,
       "q2": 1,
-      "q3": 0,
+      "q3": 1,
       "q4": 0,
       "q5": 1,
       "q6": -1,

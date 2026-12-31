@@ -91,14 +91,18 @@
     seule = true;
     dernier = null;
     const { width: l, height: h } = toile.getBoundingClientRect(), t0 = performance.now(), DUREE = mouvementReduit() ? 0 : 850;
+    let fait = 0;
     const image = (t: number) => {
       if (parti || !toile?.isConnected) return;
-      const k = DUREE ? Math.min(1, (t - t0) / DUREE) : 1, debut = DUREE ? k : 0;
-      for (let a = debut; a <= k; a += 0.02) {
-        const n = a * 5, aller = n % 2 < 1 ? n % 1 : 1 - (n % 1);
-        trait({ x: l * (0.04 + 0.92 * aller), y: h * (0.12 + 0.8 * a), t });
+      // Tout le zigzag est parcouru, même si des images ont sauté (téléphone occupé, autre onglet) : sinon, il ne gratterait pas assez.
+      const k = DUREE ? Math.min(1, Math.max(0, (t - t0) / DUREE)) : 1, pas = Math.max(1, Math.ceil((k - fait) / 0.02));
+      for (let i = 1; i <= pas && !parti; i++) {
+        const a = fait + ((k - fait) * i) / pas, n = a * 5, aller = n % 2 < 1 ? n % 1 : 1 - (n % 1);
+        trait({ x: l * (0.04 + 0.92 * aller), y: h * (0.12 + 0.8 * a), t: t0 + a * DUREE });
       }
-      if (!parti) requestAnimationFrame(image);
+      fait = k;
+      if (parti) return;
+      if (k < 1) requestAnimationFrame(image); else seule = false;   // il en reste un peu : au doigt de finir
     };
     requestAnimationFrame(image);
   }

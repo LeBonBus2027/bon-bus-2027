@@ -12,6 +12,7 @@
 
 <script lang="ts">
   import Bus from "./Bus.svelte";
+  import { mesurer } from "./cadre";
   import Maison from "./Maison.svelte";
   import type { Niveau } from "./niveaux";
 
@@ -40,7 +41,7 @@
   </g>
 {/snippet}
 
-<div class="rue {cadre}" class:proche class:voyage class:depart aria-hidden="true">
+<div class="rue {cadre}" class:proche class:voyage class:depart aria-hidden="true" {@attach mesurer}>
   <svg class="etoiles" viewBox="0 0 100 62" preserveAspectRatio="none">{#each ETOILES as e, i (i)}<ellipse cx={e.x} cy={e.y} rx={e.r * 0.07} ry={e.r * 0.16} fill="var(--halo)" />{/each}</svg>
   {#if astre}<span class="astre"></span>{/if}
   <svg class="couche nuages" viewBox={VUE}>
@@ -77,18 +78,17 @@
 <style>
   /* --h : la hauteur du décor (400 unités de dessin), bornée pour que la maison garde une bonne taille sur tous les écrans. */
   .rue {
-    position: absolute; inset: 0; overflow: hidden; container-type: size; background: linear-gradient(var(--ciel-haut), var(--ciel-bas) 82%);
-    --h: min(100cqh, 104cqw, 620px); --maison: 50cqw; --bas: 0;
+    position: absolute; inset: 0; overflow: hidden; container-type: size; --pl: 1cqw; --ph: 1cqh; background: linear-gradient(var(--ciel-haut), var(--ciel-bas) 82%);
+    --h: min(100 * var(--ph), 104 * var(--pl), 620px); --maison: calc(50 * var(--pl)); --bas: 0;
   }
-  .rue.droite { --maison: calc(100cqw - min(var(--h) * 0.52, 34cqw)); }
-  .rue.proche { --h: clamp(0px, 190cqh, 145cqw); --bas: -0.09; }
+  .rue.droite { --maison: calc(100 * var(--pl) - min(var(--h) * 0.52, 34 * var(--pl))); }
+  .rue.proche { --h: clamp(0px, 190 * var(--ph), 145 * var(--pl)); --bas: -0.09; }
   .couche { position: absolute; bottom: calc(var(--h) * var(--bas)); height: var(--h); width: calc(var(--h) * 11.25); left: calc(var(--maison) - var(--h) * 7.5); max-width: none; }
   .etoiles { position: absolute; inset: 0; width: 100%; height: 70%; }
-  .astre { position: absolute; width: calc(var(--h) * 0.15); height: calc(var(--h) * 0.15); border-radius: 50%; background: var(--astre); right: 8cqw; top: 9cqh; }
-  .droite .astre { right: 24cqw; }
-  @container (max-width: 700px) and (min-height: 500px) { .droite .astre { top: 50cqh; right: 12cqw; } }
-  .bus { position: absolute; height: calc(var(--h) * 0.25); width: auto; bottom: calc(var(--h) * (var(--bas) + 0.022)); left: max(3cqw, calc(var(--maison) - var(--h) * 0.86)); }
-  .droite .bus { left: max(2cqw, calc(var(--maison) - var(--h) * 1.02)); }
+  .astre { position: absolute; width: calc(var(--h) * 0.15); height: calc(var(--h) * 0.15); border-radius: 50%; background: var(--astre); right: calc(8 * var(--pl)); top: calc(9 * var(--ph)); }
+  .droite .astre { right: calc(24 * var(--pl)); }
+  .bus { position: absolute; height: calc(var(--h) * 0.25); width: auto; bottom: calc(var(--h) * (var(--bas) + 0.022)); left: max(3 * var(--pl), calc(var(--maison) - var(--h) * 0.86)); }
+  .droite .bus { left: max(2 * var(--pl), calc(var(--maison) - var(--h) * 1.02)); }
   .enseignes { font-family: var(--titre); }
 
   /* Le voyage : chaque plan défile à sa vitesse, le bus reste dans le cadre, et la maison entre en scène à la fin. */
@@ -103,7 +103,7 @@
     .depart .bus { animation: foncer 0.5s forwards; }
     .voyage.depart .bus { animation: suivre 4.4s cubic-bezier(0.35, 0, 0.12, 1) both, foncer 0.5s forwards; }
   }
-  @keyframes foncer { 0% { animation-timing-function: var(--sortie); } 18% { translate: -7% 0; rotate: -2deg; animation-timing-function: cubic-bezier(0.45, 0.05, 0.9, 0.7); } 100% { translate: 112cqw 0; rotate: 0deg; } }
+  @keyframes foncer { 0% { animation-timing-function: var(--sortie); } 18% { translate: -7% 0; rotate: -2deg; animation-timing-function: cubic-bezier(0.45, 0.05, 0.9, 0.7); } 100% { translate: calc(112 * var(--pl)) 0; rotate: 0deg; } }
   @keyframes camera { from { transform: translateX(calc(var(--h) * var(--trajet))); } }
   @keyframes suivre { 0% { transform: translateX(calc(var(--h) * -0.7)); } 35% { transform: translateX(calc(var(--h) * 0.14)); } }
 </style>

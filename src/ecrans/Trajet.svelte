@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
+  import { innerWidth as largeurEcran } from "svelte/reactivity/window";
   import Carte, { type Pieton } from "../lib/Carte.svelte";
   import { tirageCrypto } from "../lib/aleatoire";
-  import { animer, mouvementReduit } from "../lib/animation";
+  import { animer, doux, freine, mouvementReduit } from "../lib/animation";
   import { classer, R0, trajet, type Reponse } from "../lib/calcul";
   import { ajuster, cadrer, entre, zoomer, type Vue } from "../lib/camera";
   import { candidats, grandTheme, positions, questions } from "../lib/donnees";
@@ -42,7 +43,7 @@
   const TAILLE_BUS = PORTRAIT ? 0.5 : 0.46;
   /** Grossissement des pancartes « gare » et « chez toi ». */
   const REPERE = PORTRAIT ? 0.7 : 0.85;
-  const LIGNES = lignes(candidats.map(c => c.id));   // toujours les 21 : chaque candidat garde sa ligne
+  const LIGNES = lignes(candidats.map(c => c.id));   // toujours tous les candidats : chacun garde sa ligne
   const parId = new Map(questions.map(q => [q.id, q]));
 
   const r = untrack(() => rejeu(ordre, reponses, parId));
@@ -76,12 +77,20 @@
 
   let distances = $state<Record<string, number>>(Object.fromEntries(mesBus.map(c => [c.id, R0])));
   let vue = $state<Vue>(cadrer([px(MAISON)[0] + 110, px(GARE)[0]], [px(MAISON)[1], px(GARE)[1]], 70, MIN_SUIVI, PORTRAIT ? 0.8 : 1.7));
-  // Unités du plan par pixel d'écran. Pendant un recadrage, on garde celle de l'arrivée : les pastilles ne sautent pas.
-  let visee = $state<Vue | null>(null);
-  let enRoute = $state(false);
-  const unite = $derived((enRoute && visee ? visee : ajuster(vue, taille.l, taille.h))[2] / (taille.l || 1000));
-  /** Le dernier cadrage automatique, tant qu'on n'a pas zoomé : les pastilles y tiennent toutes. */
-  const cadre = $derived(visee && Math.abs(visee[2] / (taille.l || 1000) / unite - 1) < 0.01 ? visee : null);
+  /** Le dernier cadrage automatique : ta maison et tes bus, avec leurs pastilles. */
+  let visee: Vue | null = null;
+  /** Où va la caméra, tant qu'elle voyage. */
+  let but = $state<Vue | null>(null);
+  /** Quelqu'un déplace ou zoome la carte à la main. */
+  let geste = $state(false);
+  const parPixel = (v: Vue) => v[2] / (taille.l || 1000);
+  const vueReelle = $derived(ajuster(vue, taille.l, taille.h));
+  /** Unités du plan par pixel d'écran : les pastilles gardent toujours la même taille à l'écran. */
+  const unite = $derived(parPixel(vueReelle));
+  // Le cadre où ranger les pastilles : ce qu'on voit, ou ce qu'on verra quand la caméra sera arrivée.
+  // Pendant un geste, on n'y touche pas : elles suivent leur bus au lieu de sauter d'une place à l'autre.
+  let range: Vue = [0, 0, 1, 1];
+  const cadre = $derived(geste ? range : (range = but ?? vueReelle));
   // grattage : la révélation en plein écran ; diapo : le bilan pas à pas dans la fenêtre de la carte ; fin : carte libre et page récap.
   let phase = $state<"pret" | "route" | "grattage" | "diapo" | "fin">("pret");
   const arrive = $derived(phase === "diapo" || phase === "fin");
@@ -110,7 +119,7 @@
   const pietons = $derived<Pieton[]>(montres.map(c => ({
     id: c.candidat.id, points: aPied(ligneDe(c.candidat.id), c.trajet.distance), accent: c === revelation.meilleur,
   })));
-  const etiquettes = $derived(etiquettesPour(montres, ligneDe, voie, revelation.meilleur.candidat.id, unite, PORTRAIT, cadre, phase === "fin" ? { l: 66, h: 174 } : null));
+  const etiquettes = $derived(etiquettesPour(montres, ligneDe, voie, revelation.meilleur.candidat.id, parPixel(cadre), (largeurEcran.current ?? 0) <= 600, cadre, phase === "fin" ? { l: 66, h: 174 } : null));
 
   /** Déplace tous les bus vers des distances cibles, en douceur. */
   let dernierDeplacement = 0;
@@ -144,7 +153,7 @@
   let plan: HTMLElement | undefined = $state();
   /** Où se trouve, à l'écran, un point du plan (ramené au bord de la fenêtre s'il en sort). */
   function aLEcran([x, y]: readonly [number, number]) {
-    const r = plan!.getBoundingClientRect(), v = ajuster(vue, taille.l, taille.h), borne = (n: number, max: number) => Math.max(0, Math.min(max, n));
+    const r = plan!.getBoundingClientRect(), v = vueReelle, borne = (n: number, max: number) => Math.max(0, Math.min(max, n));
     return { x: borne(r.left + ((x - v[0]) / v[2]) * r.width, innerWidth), y: borne(r.top + ((y - v[1]) / v[3]) * r.height, innerHeight) };
   }
   /** Le grattage s'ouvre depuis ta maison ; quand on le revoit, depuis le bouton. */
@@ -211,21 +220,35 @@
     vue = entre(vue, cadrer(pts.map(p => p[0]), pts.map(p => p[1]), 70, MIN_SUIVI, ratio), lissage);
   }
 
-  /** Recadre sur ta maison et les bus mis en avant ; les pastilles se rangent dans ce cadre. */
+  /** Emmène la caméra jusqu'à `vers`, en douceur. Un autre voyage ou un geste sur la carte prend le relais. */
+  let voyages = 0;
+  async function voyager(vers: Vue, ms: number, courbe = doux) {
+    const de = vueReelle, n = ++voyages;
+    geste = false;
+    but = vers;
+    await animer(ms, t => {
+      if (n !== voyages) return;
+      if (geste) { voyages++; but = null; } else vue = entre(de, vers, t);
+    }, arreter, courbe);
+    if (n === voyages) but = null;
+  }
+
+  /** Boutons + et − : plusieurs appuis rapides s'ajoutent. */
+  const grossir = (f: number) => voyager(zoomer(but ?? vueReelle, f, ratio), 260, freine);
+
+  /** Recadre sur ta maison et tes bus à l'arrivée (plus la gare et là où ils en sont, si on rejoue le trajet) ; les pastilles se rangent dans ce cadre. */
   async function recentrer(ms = aGratter ? 0 : 900) {
-    const [mx, my] = px(MAISON), de = ajuster(vue, taille.l, taille.h);
-    const pts = montres.map(c => positionBus(ligneDe(c.candidat.id), c.trajet.distance, 0));
-    let vers = de, droite = 120;
+    const [mx, my] = px(MAISON);
+    const pts = mesBus.flatMap(c => [trajets.get(c.id)!.distance, ...(curseur === null ? [] : [R0, distances[c.id]!])].map(d => positionBus(ligneDe(c.id), d, 0)));
+    let vers = vue, droite = 120;
     // La pancarte « chez toi » garde sa taille à l'écran : plus le cadre est large, plus il lui faut de place à droite.
     for (let i = 0; i < 3; i++) {
       vers = ajuster(cadrer([mx - 40, mx + droite, ...pts.flatMap(p => [p.x - 60, p.x + 60])], [my - 110, my + 60, ...pts.flatMap(p => [p.y - 90, p.y + 90])], 20, MIN_ZOOM, ratio), taille.l, taille.h);
-      const u = vers[2] / (taille.l || 1000);
+      const u = parPixel(vers);
       droite = Math.max(120, 44 + 45 * REPERE * Math.max(1, u) + 12 * u);
     }
     visee = vers;
-    enRoute = true;
-    await animer(ms, t => { vue = entre(de, vers, t); }, arreter);
-    enRoute = false;
+    await voyager(vers, ms);
   }
 
   /** Après un changement de priorités : les bus glissent vers leurs nouvelles positions. */
@@ -239,13 +262,16 @@
     curseur = null;
     enMouvement = true;
     const n = dernierDeplacement + 1;
+    recentrer(700);
     await deplacer(id => trajets.get(id)!.distance, 700);
     if (n === dernierDeplacement) enMouvement = false;
   }
 
   function rejouer(k: number) {
+    const debut = curseur === null;
     curseur = Math.max(0, Math.min(NB_ETAPES, k));
     for (const c of mesBus) distances[c.id] = distanceA(trajets.get(c.id)!, r.passages, curseur);
+    if (debut) recentrer();   // la gare n'est pas toujours dans le cadre de l'arrivée
   }
 
   // Questions pas encore posées (ni répondues ni passées).
@@ -270,7 +296,7 @@
   // Le diaporama change la taille de la carte d'une étape à l'autre : on recadre.
   $effect(() => {
     const { l, h } = taille;
-    if (enRoute) return;
+    if (but) return;
     untrack(() => {
       if (!l || !visee || Math.abs(l / h - visee[2] / visee[3]) < 0.02) return;
       recentrer();
@@ -291,11 +317,11 @@
 <h1 tabindex="-1">{phase === "pret" || phase === "route" ? "Le grand départ" : "Arrivée !"}</h1>
 <div class="carte" class:diapo={phase === "diapo"} class:fin={phase === "fin"}>
   <div class="plan" bind:this={plan}>
-    <Carte {bus} bind:vue bind:taille {pietons} {etiquettes} {unite} interactive={phase === "fin"} {selectionne} onChoisir={choisir} tailleBus={TAILLE_BUS} repere={REPERE} />
+    <Carte {bus} bind:vue bind:taille {pietons} {etiquettes} {unite} bind:geste couverte={aGratter} interactive={phase === "fin"} {selectionne} onChoisir={choisir} tailleBus={TAILLE_BUS} repere={REPERE} />
     {#if phase === "fin"}
       <div class="commandes">
-        <button onclick={() => (vue = zoomer(ajuster(vue, taille.l, taille.h), 0.7, ratio))} aria-label="Zoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
-        <button onclick={() => (vue = zoomer(ajuster(vue, taille.l, taille.h), 1.4, ratio))} aria-label="Dézoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+        <button onclick={() => grossir(0.7)} aria-label="Zoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+        <button onclick={() => grossir(1.4)} aria-label="Dézoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
         <button onclick={() => recentrer()} aria-label="Recentrer sur chez toi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z" /></svg></button>
       </div>
     {/if}
@@ -348,6 +374,7 @@
   /* L'annonce de bord : la question qui fait bouger les bus. */
   .annonce { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 8px 8px 18px; border-radius: 14px; background: #071426; color: #fff; font-weight: 700; line-height: 1.3; }
   .annonce button { flex: none; background: transparent; color: var(--jaune); border-color: #3a4d6b; font-size: 16px; padding-inline: 14px; }
+  @media (max-width: 380px) { .annonce { gap: 8px; padding-left: 14px; font-size: 17px; text-wrap: balance; } }
   .statut { margin: 10px 0 16px; }
   @media (max-width: 859px) {
     .carte { margin-inline: -16px; border-radius: 0; }

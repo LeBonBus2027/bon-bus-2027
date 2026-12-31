@@ -6,6 +6,7 @@
   import { candidats, positions } from "../lib/donnees";
   import { comparer, type Partie } from "../lib/duo";
   import { duoAPartager } from "../lib/partage";
+  import { largeurTexte } from "../lib/texte";
   import Partage from "./Partage.svelte";
   import Trajet from "./Trajet.svelte";
 
@@ -20,6 +21,9 @@
   const comp = $derived(comparer(parties[0], parties[1], ids, positions));
   const parId = new Map(candidats.map(c => [c.id, c]));
   const commun = $derived(parId.get(comp.commun.id)!);
+
+  /** Sur téléphone, la colonne des prénoms prend la largeur du plus long mot : « Marie-Christine » tient en entier, sur deux lignes. */
+  const colonne = $derived(Math.min(118, Math.max(70, ...noms.flatMap(n => n.split(/[\s-]/)).map(mot => Math.ceil(largeurTexte(`${mot}-`, "650 15.5px"))))));
 
   let onglet = $state<0 | 1 | 2>(2);
   /** Trajets déjà regardés jusqu'au bout : en y revenant, on retrouve leur récap sans tout rejouer. */
@@ -42,7 +46,7 @@
   }
 
   /** Ici, on parle de deux personnes : pas de « ta porte ». */
-  const arrets = (n: number, zero: string) => (n === 0 ? zero : `${n} arrêt${n > 1 ? "s" : ""}`);
+  const arrets = (n: number, zero: string) => (n === 0 ? zero : `${n}\u00a0arrêt${n > 1 ? "s" : ""}`);
   const pluriel = (n: number, un: string, des: string) => (n > 1 ? des : un);
   const proximite = (n: number) =>
     n <= 3 ? "Vos idées sont très proches." : n <= 7 ? "Vous êtes plutôt d'accord." : n <= 12 ? "Vos avis sont partagés." : "Vous partez dans des directions opposées.";
@@ -63,7 +67,7 @@
 </div>
 
 {#if onglet === 2}
-  <div id="panneau-2" role="tabpanel" aria-labelledby="onglet-2">
+  <div id="panneau-2" role="tabpanel" aria-labelledby="onglet-2" style:--prenom="{colonne}px">
     <h1 tabindex="-1">{noms[0]} et {noms[1]}</h1>
     <div class="bilan" class:avec={comp.communes > 0}>
       <div class="tableau-arrivee">
@@ -119,7 +123,7 @@
 
 <style>
   .onglets { display: flex; gap: 4px; margin-bottom: 20px; padding: 4px; border-radius: 14px; background: var(--creux); }
-  .onglets button { flex: 1 1 0; min-width: 0; border: 0; border-radius: 10px; background: transparent; padding: 8px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .onglets button { flex: 1 1 0; min-width: 0; border: 0; border-radius: 10px; background: transparent; padding: 8px 4px; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
   .onglets button.actif { background: var(--jaune); color: var(--marque); font-weight: 850; }
   /* « Ensemble » : mêmes codes que le reste (afficheur à points, jauges du terminus, à gauche, jusqu'à chez vous, à droite). */
   .bilan { display: grid; gap: 20px; }
@@ -147,7 +151,7 @@
   .ticket { background: var(--carte); border-radius: 18px; box-shadow: var(--ombre); padding: 18px; margin-bottom: 12px; }
   .qui-commun { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; font-size: 24px; line-height: 1.15; }
   .jauge-personne { display: grid; grid-template-columns: 7em minmax(0, 1fr) 6.5em; align-items: center; gap: 14px; margin: 8px 0; font-size: 16.5px; }
-  .nom-personne { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nom-personne { font-weight: 650; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
   .arrets { font-weight: 800; text-align: right; white-space: nowrap; }
   .jauge { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--trait), var(--trait) 50%, var(--jaune)); }
   .jauge::after { content: ""; position: absolute; left: 50%; top: -3px; width: 2px; height: 14px; background: var(--discret); }
@@ -166,10 +170,12 @@
   .rang { min-width: 1.4em; font-family: var(--titre); font-size: 28px; font-weight: 850; line-height: 1.2; text-align: center; }
   .premier .rang { background: var(--jaune); color: var(--marque); border-radius: 8px; }
   @media (max-width: 480px) {
-    .jauge-personne, .echelle { grid-template-columns: 4.5em minmax(0, 1fr) 5.4em; gap: 10px; font-size: 15.5px; }
+    .onglets button { font-size: 16px; }
+    .jauge-personne, .echelle { grid-template-columns: var(--prenom) minmax(0, 1fr) 5.4em; gap: 10px; font-size: 15.5px; }
     /* Jauge étroite : seulement les deux extrémités, en un mot ; la gare reste marquée par le trait au milieu. */
     .graduations > span:nth-child(2), .long { display: none; }
     .court { display: inline; }
   }
+  @media (max-width: 350px) { .onglets button { font-size: 15px; } }
   .fin { margin-top: 20px; }
 </style>

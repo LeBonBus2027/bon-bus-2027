@@ -6,7 +6,7 @@ import { gratterTout } from "./outils";
  * Simulations de bout en bout : des parcours tirés au hasard (graine fixe), et pour chacun on vérifie que tout ce qui
  * s'affiche se tient : classement, peinture grattée (d'après le rang), animations, tickets de la morale.
  * Gare au hasard (les candidats proposés d'office, plus 0 à 14 candidats ajoutés), version rapide ou complète, quelques
- * questions passées. Chaque réponse est notée, et les distances des 21 candidats sont recalculées ici, indépendamment du
+ * questions passées. Chaque réponse est notée, et les distances de tous les candidats sont recalculées ici, indépendamment du
  * site, avec la règle publiée : d = 10 × (1 − Σpas ÷ 2n). Le calcul seul est aussi vérifié sur des milliers de parcours
  * dans src/lib/simulation.test.ts.
  */

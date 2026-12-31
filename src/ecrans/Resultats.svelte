@@ -118,7 +118,7 @@
   .tes-bus li + li { border-top: 1px solid var(--trait); }
   .rang { font-family: var(--titre); font-size: 30px; font-weight: 850; line-height: 1; text-align: center; }
   .premier .rang { background: var(--jaune); color: var(--marque); border-radius: 8px; padding: 4px 0; }
-  .identite { display: grid; min-width: 0; }
+  .identite { display: grid; min-width: 0; text-wrap: balance; }
   .nom { font-weight: 800; font-size: 18.5px; line-height: 1.2; color: var(--encre); text-decoration-color: var(--trait); }
   .parti { font-size: 15.5px; color: var(--discret); line-height: 1.3; }
   .distance { font-family: var(--titre); font-weight: 850; font-size: 30px; line-height: 1; white-space: nowrap; text-align: right; }
@@ -146,6 +146,9 @@
     .graduations { grid-column: 3 / -1; }
     .tes-bus :global(.photo) { max-width: 44px; max-height: 44px; }
     .distance { font-size: 25px; }
+    /* Les deux bus côte à côte, puis la phrase : la ligne part du bord, sous la photo. */
+    .peintures { grid-column: 1 / 4; }
+    .peintures > :global(svg:first-child) { margin-left: -8px; }
     .bacs { flex-basis: 100%; }
     .pourquoi { padding-inline: 12px; align-self: start; }
   }

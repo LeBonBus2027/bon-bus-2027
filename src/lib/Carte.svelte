@@ -3,11 +3,14 @@
   import type { Noeud } from "./ville";
 
   export interface BusSurCarte { id: string; niveau: Niveau; ligne: readonly Noeud[]; d: number; voie: number; attenue: boolean; effet?: "panne" | "brille" }
-  export interface Etiquette { id: string; x: number; y: number; largeur: number; texte: string; cible: { x: number; y: number }; accent: boolean }
+  /** Une pastille : son bus (`cible`, sur le plan), puis sa taille et son écart avec lui, en pixels d'écran. */
+  export interface Etiquette { id: string; texte: string; cible: { x: number; y: number }; dx: number; dy: number; largeur: number; accent: boolean }
   export interface Pieton { id: string; points: [number, number][]; accent: boolean }
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
+  import { animer, freine } from "./animation";
   import BusIso from "./BusIso.svelte";
   import { dessinerVille } from "./decorVille";
   import { PHOTOS, urlPhoto } from "./Photo.svelte";
@@ -15,7 +18,7 @@
   import { GARE, MAISON, positionBus, px, TERMINUS } from "./ville";
   import { ajuster, LARGEUR_ZOOM_MIN, largeurZoomMax, type Vue } from "./camera";
 
-  let { bus, vue = $bindable(), taille = $bindable({ l: 0, h: 0 }), pietons = [], etiquettes = [], unite = 1, interactive = false, selectionne = null, onChoisir, tailleBus = 0.33, repere = 1 }: {
+  let { bus, vue = $bindable(), taille = $bindable({ l: 0, h: 0 }), pietons = [], etiquettes = [], unite = 1, interactive = false, geste = $bindable(false), couverte = false, selectionne = null, onChoisir, tailleBus = 0.33, repere = 1 }: {
     bus: BusSurCarte[];
     vue: Vue;
     /** Taille du cadre à l'écran, mesurée ici (la carte remplit son conteneur). */
@@ -26,6 +29,10 @@
     unite?: number;
     /** Carte finale : on peut la déplacer, zoomer et toucher un bus. */
     interactive?: boolean;
+    /** Vrai pendant qu'on déplace ou qu'on zoome la carte à la main, jusqu'à ce que tout s'arrête. */
+    geste?: boolean;
+    /** Le grattage occupe tout l'écran : dessous, les pastilles se rangent d'un coup. */
+    couverte?: boolean;
     selectionne?: string | null;
     onChoisir?: (id: string) => void;
     /** Taille des bus sur le plan (la bande-annonce de l'accueil les grossit). */
@@ -107,13 +114,22 @@
 
   const echelle = () => vueReelle[2] / (taille.l || 1);
 
+  let finGeste: ReturnType<typeof setTimeout> | undefined;
+  /** Nouveau cadre voulu par le geste en cours. */
+  function bouger(v: Vue) {
+    vue = v;
+    geste = true;
+    clearTimeout(finGeste);
+    finGeste = setTimeout(() => (geste = false), 220);   // juste après le dessin net de la ville
+  }
+
   /** Zoom de facteur f autour d'un point de l'écran (coordonnées client). */
   function zoomer(f: number, cx: number, cy: number) {
     if (!svg) return;
     const r = svg.getBoundingClientRect(), v = vueReelle;
     const w = Math.min(largeurZoomMax(v[2] / v[3]), Math.max(LARGEUR_ZOOM_MIN, v[2] * f)), h = (w * v[3]) / v[2];
     const ux = (cx - r.left) / r.width, uy = (cy - r.top) / r.height;
-    vue = [v[0] + (v[2] - w) * ux, v[1] + (v[3] - h) * uy, w, h];
+    bouger([v[0] + (v[2] - w) * ux, v[1] + (v[3] - h) * uy, w, h]);
   }
 
   function appui(e: PointerEvent) {
@@ -132,13 +148,13 @@
     const k = echelle(), v = vueReelle;
     if (doigts.size === 1) {
       if (e.pointerType === "touch") window.scrollBy(0, avant.y - e.clientY);
-      else vue = [v[0] - (e.clientX - avant.x) * k, v[1] - (e.clientY - avant.y) * k, v[2], v[3]];
+      else bouger([v[0] - (e.clientX - avant.x) * k, v[1] - (e.clientY - avant.y) * k, v[2], v[3]]);
       if (depart && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) > 6) bouge = true;
     } else if (doigts.size === 2) {
       const [a, b] = [...doigts.values()];
       const autre = a === avant ? b! : a!;
       // Déplacement du milieu des deux doigts, puis zoom selon l'écart entre eux.
-      vue = [v[0] - ((e.clientX - avant.x) / 2) * k, v[1] - ((e.clientY - avant.y) / 2) * k, v[2], v[3]];
+      bouger([v[0] - ((e.clientX - avant.x) / 2) * k, v[1] - ((e.clientY - avant.y) / 2) * k, v[2], v[3]]);
       const d0 = Math.hypot(avant.x - autre.x, avant.y - autre.y), d1 = Math.hypot(e.clientX - autre.x, e.clientY - autre.y);
       if (d0 > 0 && d1 > 0) zoomer(d0 / d1, (e.clientX + autre.x) / 2, (e.clientY + autre.y) / 2);
       bouge = true;
@@ -165,6 +181,19 @@
   const P = (i: number, j: number, z = 0) => { const [x, y] = px([i, j]); return `${x.toFixed(1)} ${(y - z).toFixed(1)}`; };
   const [tx, ty] = px(TERMINUS), [gx, gy] = px(GARE), [mx, my] = px(MAISON);
   const [M0, M1] = [MAISON[0], MAISON[1] - 1], [G0, G1] = [GARE[0] - 1, GARE[1] - 1], [T0, T1] = [TERMINUS[0] - 1, TERMINUS[1]];
+
+  // Où dessiner chaque pastille autour de son bus. Elle le suit pendant qu'on zoome ; quand on la range ailleurs, elle y glisse.
+  type Ecarts = Record<string, readonly [number, number]>;
+  let ecarts = $state.raw<Ecarts>({});
+  $effect(() => {
+    const vers: Ecarts = Object.fromEntries(etiquettes.map(e => [e.id, [e.dx, e.dy]])), de = untrack(() => ecarts);
+    let fini = false;
+    animer(etiquettes.length && !untrack(() => couverte) ? 280 : 0, t => {
+      if (!fini) ecarts = Object.fromEntries(Object.entries(vers).map(([id, [x, y]]) => { const [x0, y0] = de[id] ?? [x, y]; return [id, [x0 + (x - x0) * t, y0 + (y - y0) * t]]; }));
+    }, () => fini, freine);
+    return () => { fini = true; };
+  });
+  const place = (e: Etiquette) => { const [dx, dy] = ecarts[e.id] ?? [e.dx, e.dy]; return { x: e.cible.x + dx * unite, y: e.cible.y + dy * unite }; };
 
   // Du fond vers l'avant, pour que les bus se recouvrent dans le bon ordre.
   const places = $derived(bus.map(b => ({ ...b, p: positionBus(b.ligne, b.d, b.voie) })).sort((a, b) => a.p.y - b.p.y));
@@ -217,7 +246,8 @@
   {/each}
 
   {#each etiquettes as e (e.id)}
-    <line x1={e.cible.x} y1={e.cible.y - 14} x2={e.x} y2={e.y} stroke={e.accent ? "#ffcd00" : "#0b1f3a"} stroke-width={2.5 * unite} />
+    {@const p = place(e)}
+    <line x1={e.cible.x} y1={e.cible.y - 14} x2={p.x} y2={p.y} stroke={e.accent ? "#ffcd00" : "#0b1f3a"} stroke-width={2.5 * unite} />
   {/each}
 
   {#each places as b (b.id)}
@@ -237,9 +267,10 @@
   {#each etiquettes as e (e.id)}
     {@const url = urlPhoto(e.id)}
     {@const cad = PHOTOS[e.id]?.cadrage ?? { zoom: 1, x: 50, y: 25 }}
-    {@const l = e.largeur / unite}
+    {@const l = e.largeur}
     {@const px0 = -l / 2 + 17}
-    <g class="etiquette" data-id={e.id} transform="translate({e.x} {e.y}) scale({unite})">
+    {@const p = place(e)}
+    <g class="etiquette" data-id={e.id} transform="translate({p.x} {p.y}) scale({unite})">
       <rect x={-l / 2} y="-17" width={l} height="34" rx="17" fill={e.accent ? "#ffcd00" : "#fff"} stroke={e.id === selectionne ? "#1565c0" : "#0b1f3a"} stroke-width={e.id === selectionne ? 4 : 2} />
       {#if url}
         <clipPath id="photo-{e.id}"><circle cx={px0} cy="0" r="14" /></clipPath>

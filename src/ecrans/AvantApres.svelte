@@ -51,7 +51,8 @@
   /* Deux cartes par ligne ; petit bus de départ, grand bus d'arrivée pour que l'effet se voie. */
   ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .carte-bus { display: grid; align-content: space-between; gap: 6px; background: var(--creux); color: var(--encre); border-radius: 14px; padding: 8px 10px; }
-  .qui { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.15; }
+  .qui { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.15; text-wrap: balance; }
+  @media (max-width: 350px) { .qui { gap: 5px; font-size: 15px; } }
   .bus { display: grid; grid-template-columns: 38px auto 1fr; align-items: center; gap: 4px; }
   .bus > svg { width: 100%; height: auto; }
   .fleche { color: var(--discret); }

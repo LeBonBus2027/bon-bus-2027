@@ -121,6 +121,13 @@ test("le grattage animé va au bout, au clavier, et Échap mène au récap", asy
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Ton récap" })).toBeFocused();
   await expect(page.locator("dialog.grattage")).toHaveCount(0);
+  // Rejouée depuis le récap, sur un téléphone qui se fige juste après l'appui : la peinture part quand même.
+  await page.getByRole("button", { name: "Revoir la révélation" }).click();
+  await page.getByRole("button", { name: "Gratter la peinture" }).evaluate((bouton: HTMLButtonElement) => {
+    bouton.click();
+    for (const fin = performance.now() + 1200; performance.now() < fin;);
+  });
+  await expect(page.getByRole("button", { name: /^(Au bus suivant|Voir toutes les arrivées)$/ })).toBeVisible();
   expect(problemes).toEqual([]);
 });
 
@@ -181,6 +188,7 @@ test("le classement se fait entièrement au clavier", async ({ page }) => {
 });
 
 test("les pages annexes s'ouvrent et rendent la main au parcours", async ({ page }) => {
+  test.slow();   // quatre audits d'accessibilité à la suite
   const problemes = surveiller(page);
   await page.goto("/");
   await page.getByRole("button", { name: "C'est parti" }).click();
@@ -425,6 +433,12 @@ test("le rétroviseur rejoue le trajet étape par étape", async ({ page }) => {
   await curseur.fill("0");
   await expect(page.getByText("Départ : tous les bus attendent à la gare.")).toBeVisible();
   await expect(page.locator(".etiquette")).toHaveCount(0);           // pas d'étiquettes pendant le rejeu
+  // Même en recadrant en plein rejeu, tous les bus restent à l'écran.
+  await page.getByRole("button", { name: "Recentrer sur chez toi" }).click();
+  expect(await page.locator(".carte svg[role=img]").evaluate(svg => {
+    const c = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll<SVGGElement>(".bus")].filter(b => { const m = b.getScreenCTM()!; return m.e < c.left || m.e > c.right || m.f < c.top || m.f > c.bottom; }).length;
+  })).toBe(0);
   await page.getByRole("button", { name: "Étape suivante" }).click();
   await expect(page.getByText(/^Étape 1 sur 20/)).toBeVisible();
   await expect(page.getByText(/Ta réponse/)).toBeVisible();

@@ -50,6 +50,13 @@ function tenir(ctx: Ctx, t: string, largeur: number, maxi: number) {
   return taille(t) >= maxi * 0.9 || !deux ? { lignes: [t], taille: Math.min(taille(t), maxi * 1.2) } : { lignes: deux, taille: Math.min(taille(...deux), maxi) };
 }
 
+/** Rectangle à coins ronds, tracé à la main : les iPhone et iPad restés sous iOS 15 n'ont pas `roundRect`. */
+function arrondi(ctx: Ctx, x: number, y: number, l: number, h: number, r: number) {
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + l, y, x + l, y + h, r); ctx.arcTo(x + l, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + l, y, r);
+  ctx.closePath();
+}
+
 /** Étoile à quatre branches (l'éclat des bus qui brillent). */
 function etoile(ctx: Ctx, x: number, y: number, r: number) {
   ctx.beginPath();
@@ -114,7 +121,7 @@ async function fabriquer(titre: string, corps: (ctx: Ctx, haut: number) => Promi
   for (const [i, m] of [3, 1, 2, 1, 4, 2, 1, 3, 1, 1, 2, 4, 1, 2, 3, 1, 2, 1, 1, 3, 2, 1, 4, 1, 2, 2, 1, 3, 1, 2, 3].entries()) { if (i % 2 === 0) ctx.fillRect(xb, TALON + 28, m * 4, 60); xb += m * 4 + 4; }
   ctx.fillStyle = GRIS; ecrire(ctx, talon, X + M, TALON + 126, 700, 26, 560);
   ctx.save();
-  ctx.translate(X + L - 206, TALON + 66); ctx.rotate(-0.13); ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(-168, -64, 336, 128, 14); ctx.fill();
+  ctx.translate(X + L - 206, TALON + 66); ctx.rotate(-0.13); ctx.fillStyle = "#ffffff"; arrondi(ctx, -168, -64, 336, 128, 14); ctx.fill();
   ctx.strokeStyle = ctx.fillStyle = ROUGE; ctx.lineWidth = 7; ctx.stroke(); ctx.textAlign = "center";
   police(ctx, 900, 72, "3px"); ctx.fillText("COMPOSTÉ", 0, 14);
   police(ctx, 800, 25); ctx.fillText("Présidentielle 2027", 0, 47);
@@ -123,11 +130,11 @@ async function fabriquer(titre: string, corps: (ctx: Ctx, haut: number) => Promi
   // L'appel, sous le ticket : la question, puis l'adresse et le hashtag, pour suivre ce qui s'en dit sur les réseaux.
   ctx.textAlign = "center"; police(ctx, 900, 64);
   const l1 = Math.min(W - 60, ctx.measureText(appel).width + 64);
-  ctx.fillStyle = JAUNE; ctx.beginPath(); ctx.roundRect((W - l1) / 2, BAS + 16, l1, 82, 16); ctx.fill();
+  ctx.fillStyle = JAUNE; arrondi(ctx, (W - l1) / 2, BAS + 16, l1, 82, 16); ctx.fill();
   ctx.fillStyle = NUIT; ecrire(ctx, appel, W / 2, BAS + 78, 900, 64, l1 - 48);
   police(ctx, 900, 42);
   const l2 = ctx.measureText(`${hote}   #LeBonBus2027`).width, x2 = (W - l2) / 2;
-  ctx.fillStyle = NUIT; ctx.beginPath(); ctx.roundRect(x2 - 26, BAS + 90, l2 + 52, 58, 14); ctx.fill();
+  ctx.fillStyle = NUIT; arrondi(ctx, x2 - 26, BAS + 90, l2 + 52, 58, 14); ctx.fill();
   ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.fillText(hote, x2, BAS + 133);
   ctx.textAlign = "right"; ctx.fillStyle = JAUNE; ctx.fillText("#LeBonBus2027", x2 + l2, BAS + 133);
 
@@ -240,7 +247,7 @@ export const dessinerDuo = (titre: string, d: TicketDuo, imageBus: ImageBus, hot
   ctx.fillStyle = "#dbe2ea"; ctx.fillRect(X, route - 16, L, 20); ctx.fillStyle = "#56657c"; ctx.fillRect(X, route, L, 120);
 
   // L'afficheur : le nombre d'arrêts, en points lumineux.
-  ctx.fillStyle = "#071426"; ctx.strokeStyle = "#1c2c45"; ctx.lineWidth = 10; ctx.beginPath(); ctx.roundRect(cx - 330, haut + 44, 660, 218, 26); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#071426"; ctx.strokeStyle = "#1c2c45"; ctx.lineWidth = 10; arrondi(ctx, cx - 330, haut + 44, 660, 218, 26); ctx.fill(); ctx.stroke();
   ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; police(ctx, 800, 34); ctx.fillText("Entre nos deux maisons", cx, haut + 102);
   ctx.fillStyle = JAUNE; ctx.font = '900 118px "Doto", monospace'; if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
   ctx.fillText(d.maisons === 0 ? "0 arrêt" : `${d.maisons} arrêt${d.maisons > 1 ? "s" : ""}`, cx, haut + 222, 620);

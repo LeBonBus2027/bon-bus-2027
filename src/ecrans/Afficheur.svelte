@@ -34,10 +34,11 @@
   li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #24364f; animation: allume 0.5s steps(5) var(--retard) both; }
   @keyframes allume { from { opacity: 0; } }
   .rang { display: none; }
-  .nom { color: #fff; font-weight: 750; font-size: 17px; line-height: 1.15; min-width: 0; }
+  .nom { color: #fff; font-weight: 750; font-size: 17px; line-height: 1.15; min-width: 0; text-wrap: balance; }
   .premier .nom { font-size: 21px; }
   .arrets { font-family: var(--points); font-weight: 900; font-size: 23px; white-space: nowrap; text-align: right; }
   .premier .arrets { font-size: 30px; }
-  @media (max-width: 400px) { .arrets { font-size: 19px; } .premier .arrets { font-size: 24px; } .premier .nom { font-size: 19px; } }
+  @media (max-width: 400px) { li { gap: 10px; } .arrets { font-size: 19px; } .premier .arrets { font-size: 22px; } .premier .nom { font-size: 18.5px; } }
+  @media (max-width: 350px) { li { gap: 8px; } .arrets { font-size: 17px; } .nom { font-size: 16px; } .premier .arrets { font-size: 19.5px; } .premier .nom { font-size: 16.5px; } }
   @media (prefers-reduced-motion: reduce) { li { animation: none; } }
 </style>

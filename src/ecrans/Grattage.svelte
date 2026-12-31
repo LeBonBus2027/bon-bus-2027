@@ -248,7 +248,7 @@
     <div class="resultat">
       {#if etat === "revele" || etat === "depart"}
         <p class="qui" aria-hidden="true">{#if !revelation.inseparables}<Photo id={m.c.candidat.id} taille={64} />{/if}<strong>{nom}</strong></p>
-        <p class="arrets" class:porte={m.c.trajet.arrets === 0} aria-hidden="true">{compte === 0 && m.c.trajet.arrets === 0 ? "Devant ta porte" : `${compte} arrêt${compte > 1 ? "s" : ""}`}</p>
+        <p class="arrets" class:porte={m.c.trajet.arrets === 0} aria-hidden="true">{compte === 0 && m.c.trajet.arrets === 0 ? "Devant ta porte" : `${compte}\u00a0arrêt${compte > 1 ? "s" : ""}`}</p>
       {/if}
       <p class="visually-hidden" aria-live="polite">{etat === "revele" ? `${/!$/.test(m.verdict) ? m.verdict : `${m.verdict}.`} ${phrase}.` : ""}</p>
     </div>
@@ -274,10 +274,11 @@
   .barre, .corps, .principal { position: relative; }
   .barre { display: flex; justify-content: space-between; width: 100%; max-width: 900px; z-index: 1; }
   .barre button { display: inline-flex; align-items: center; gap: 8px; color: inherit; }
+  @media (max-width: 350px) { .barre button { padding-inline: 8px; font-size: 16px; } }
   .corps { align-self: center; display: grid; justify-items: center; width: 100%; text-align: center; }
   h2 { margin: 0; min-height: 2em; display: grid; align-items: end; max-width: 13em; font-size: clamp(40px, min(11vw, 8.5svh), 84px); line-height: 0.95; }
   h2:focus { outline: none; }
-  .indice { margin: 8px 0 0; font-size: 19px; font-weight: 600; min-height: 1.5em; }
+  .indice { margin: 8px 0 0; font-size: 19px; font-weight: 600; min-height: 1.5em; text-wrap: balance; }
   .scene { position: relative; width: min(100%, 620px, 58svh); margin: 12px 0; }
   .scene :global(.a-gratter) { background: #14305a; box-shadow: 0 0 0 4px #ffcd00; }
   .scene :global(.a-gratter.parti) { background: none; box-shadow: none; }

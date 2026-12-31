@@ -4,6 +4,7 @@
   import Icone from "../lib/Icone.svelte";
   import Rue from "../lib/Rue.svelte";
   import { mouvementReduit } from "../lib/animation";
+  import { mesurer } from "../lib/cadre";
   import { BAC, NIVEAUX, type Niveau } from "../lib/niveaux";
   import { GARE, lignes, MAISON, positionBus, px } from "../lib/ville";
 
@@ -200,15 +201,15 @@
 
   {#if reduit}
     <ol class="vignettes fixe">
-      <li><div class="scene" aria-hidden="true">{@render ranger(FIN)}</div><p>{SCENES[1]!.legende}</p></li>
-      <li><div class="scene" aria-hidden="true">{@render maison(FIN)}</div><p>{SCENES[2]!.legende}</p></li>
-      <li><div class="scene" aria-hidden="true">{@render avancer(FIN)}</div><p>{SCENES[3]!.legende}</p></li>
-      <li><div class="scene" aria-hidden="true">{@render gratter(FIN)}</div><p>{SCENES[4]!.legende}</p></li>
-      <li><div class="scene">{@render morale()}</div><p>{SCENES[5]!.legende}</p></li>
+      <li><div class="scene" aria-hidden="true" {@attach mesurer}>{@render ranger(FIN)}</div><p>{SCENES[1]!.legende}</p></li>
+      <li><div class="scene" aria-hidden="true" {@attach mesurer}>{@render maison(FIN)}</div><p>{SCENES[2]!.legende}</p></li>
+      <li><div class="scene" aria-hidden="true" {@attach mesurer}>{@render avancer(FIN)}</div><p>{SCENES[3]!.legende}</p></li>
+      <li><div class="scene" aria-hidden="true" {@attach mesurer}>{@render gratter(FIN)}</div><p>{SCENES[4]!.legende}</p></li>
+      <li><div class="scene" {@attach mesurer}>{@render morale()}</div><p>{SCENES[5]!.legende}</p></li>
     </ol>
   {:else}
     <div class="ecran" class:arret bind:this={ecran} data-scene={scene} data-temps={Math.floor(temps / 100)}>
-      <div class="scene" aria-hidden="true">
+      <div class="scene" aria-hidden="true" {@attach mesurer}>
         {#key tour}
           {#if scene === 0}{@render logo()}
           {:else if scene === 1}{@render ranger(t)}
@@ -242,7 +243,7 @@
 
   /* L'écran : une scène au format 3:2 et sa légende, comme une girouette de bus. */
   .ecran { border-radius: 20px; overflow: hidden; background: #071426; box-shadow: var(--ombre); }
-  .scene { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--creux); color: var(--encre); container-type: inline-size; }
+  .scene { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--creux); color: var(--encre); container-type: inline-size; --pl: 1cqw; }
   .legende { margin: 0; min-height: 84px; display: flex; align-items: center; padding: 12px 20px; color: #fff; font-family: var(--titre); font-size: 28px; font-weight: 800; line-height: 1.05; }
   .legende span { animation: entre 0.45s var(--sortie) both; }
   @keyframes entre { from { opacity: 0; transform: translateY(8px); } }
@@ -255,47 +256,47 @@
   .frise i { display: block; height: 100%; background: var(--encre); transform-origin: left; }
 
   /* 1. Le logo dans le ciel, et un bus anonyme qui arrive. */
-  .logo { position: absolute; top: 5cqw; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--titre); font-size: 15cqw; font-weight: 900; line-height: 1; animation: entre 0.7s var(--sortie) both; }
+  .logo { position: absolute; top: calc(5 * var(--pl)); left: 0; right: 0; margin: 0; text-align: center; font-family: var(--titre); font-size: calc(15 * var(--pl)); font-weight: 900; line-height: 1; animation: entre 0.7s var(--sortie) both; }
   .logo span { background: var(--jaune); color: var(--marque); padding: 0 0.12em; margin-left: 0.08em; border-radius: 0.1em; }
 
   /* 2. La gare : les bus anonymes prennent leur peinture, bac après bac. */
-  .s-ranger { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; justify-items: center; padding: 4cqw 3cqw 3cqw; background: var(--trottoir); }
-  .bac { margin: 0; min-height: 17cqw; display: flex; flex-direction: column; align-items: center; color: var(--encre); }
-  .pastille { font-family: var(--titre); font-size: 9.5cqw; font-weight: 850; line-height: 1.15; background: var(--jaune); color: var(--marque); padding: 0 0.35em; border-radius: 0.18em; animation: tombe 0.4s var(--sortie) both; }
+  .s-ranger { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; justify-items: center; padding: calc(4 * var(--pl)) calc(3 * var(--pl)) calc(3 * var(--pl)); background: var(--trottoir); }
+  .bac { margin: 0; min-height: calc(17 * var(--pl)); display: flex; flex-direction: column; align-items: center; color: var(--encre); }
+  .pastille { font-family: var(--titre); font-size: calc(9.5 * var(--pl)); font-weight: 850; line-height: 1.15; background: var(--jaune); color: var(--marque); padding: 0 0.35em; border-radius: 0.18em; animation: tombe 0.4s var(--sortie) both; }
   @keyframes tombe { from { opacity: 0; transform: translateY(-30%) scale(0.92); } }
-  .nom-bus { font-size: 4.4cqw; font-weight: 750; animation: entre 0.4s var(--sortie) 0.1s both; }
-  .garage { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-content: end; gap: 2cqw 0; }
+  .nom-bus { font-size: calc(4.4 * var(--pl)); font-weight: 750; animation: entre 0.4s var(--sortie) 0.1s both; }
+  .garage { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-content: end; gap: calc(2 * var(--pl)) 0; }
   /* Des places de parking peintes au sol ; celle du bus en cours passe au jaune. */
-  .garage li { width: 32%; padding: 0 1cqw; border: solid var(--boiserie); border-width: 0 0.6cqw 0.6cqw; margin-inline: -0.3cqw; }
+  .garage li { width: 32%; padding: 0 calc(1 * var(--pl)); border: solid var(--boiserie); border-width: 0 calc(0.6 * var(--pl)) calc(0.6 * var(--pl)); margin-inline: calc(-0.3 * var(--pl)); }
   .garage li.actif { border-color: var(--jaune); position: relative; }
   .garage svg { display: block; width: 100%; height: auto; }
   .mue { transform-box: fill-box; transform-origin: center; animation: mue 0.6s var(--rebond); }
   @keyframes mue { 0% { transform: scale(0.7); opacity: 0; } }
 
   /* 3. Les questions, et la maison qui se construit. */
-  .fiche { position: absolute; left: 5cqw; top: 7cqw; width: 45cqw; display: grid; gap: 2.2cqw; padding: 4cqw; border-radius: 2.5cqw; background: #fff; color: #0b1f3a; box-shadow: 0 2cqw 5cqw -2cqw rgb(11 31 58 / 0.4); }
-  .num { font-size: 4cqw; font-weight: 750; }
-  .ligne { height: 2.2cqw; border-radius: 1cqw; background: #cfdae5; }
+  .fiche { position: absolute; left: calc(5 * var(--pl)); top: calc(7 * var(--pl)); width: calc(45 * var(--pl)); display: grid; gap: calc(2.2 * var(--pl)); padding: calc(4 * var(--pl)); border-radius: calc(2.5 * var(--pl)); background: #fff; color: #0b1f3a; box-shadow: 0 calc(2 * var(--pl)) calc(5 * var(--pl)) calc(-2 * var(--pl)) rgb(11 31 58 / 0.4); }
+  .num { font-size: calc(4 * var(--pl)); font-weight: 750; }
+  .ligne { height: calc(2.2 * var(--pl)); border-radius: calc(1 * var(--pl)); background: #cfdae5; }
   .ligne.courte { width: 70%; }
-  .rep { font-size: 4.2cqw; font-weight: 750; padding: 0.4em 0.7em; border-radius: 1.5cqw; background: #edf2f7; }
+  .rep { font-size: calc(4.2 * var(--pl)); font-weight: 750; padding: 0.4em 0.7em; border-radius: calc(1.5 * var(--pl)); background: #edf2f7; }
   .rep.appuye { background: var(--marque); color: #ffffff; }
 
   /* 4 et 5. Le plan : les bus avancent ou reculent, puis on gratte la peinture. */
-  .compteur { position: absolute; top: 3cqw; left: 3cqw; font-size: 4.4cqw; font-weight: 800; background: #071426; color: #fff; padding: 0.25em 0.7em; border-radius: 1.5cqw; animation: tombe 0.35s var(--sortie) both; }
+  .compteur { position: absolute; top: calc(3 * var(--pl)); left: calc(3 * var(--pl)); font-size: calc(4.4 * var(--pl)); font-weight: 800; background: #071426; color: #fff; padding: 0.25em 0.7em; border-radius: calc(1.5 * var(--pl)); animation: tombe 0.35s var(--sortie) both; }
   .grattoir {
     position: absolute; inset: 0; pointer-events: none; transform: translateX(110%);
     background: linear-gradient(100deg, transparent 30%, rgb(255 205 0 / 0.6) 44%, rgb(255 255 255 / 0.9) 50%, rgb(255 205 0 / 0.6) 56%, transparent 70%);
     animation: gratte 1s ease-in-out 0.1s both;
   }
   @keyframes gratte { from { transform: translateX(-110%); } }
-  .bulle { position: absolute; transform: translate(-50%, -50%); font-size: 4.2cqw; font-weight: 800; white-space: nowrap; padding: 0.2em 0.7em; border-radius: 999px; background: var(--jaune); color: var(--marque); animation: bulle 0.4s var(--sortie) 0.3s both; }
+  .bulle { position: absolute; transform: translate(-50%, -50%); font-size: calc(4.2 * var(--pl)); font-weight: 800; white-space: nowrap; padding: 0.2em 0.7em; border-radius: 999px; background: var(--jaune); color: var(--marque); animation: bulle 0.4s var(--sortie) 0.3s both; }
   @keyframes bulle { from { opacity: 0; transform: translate(-50%, -20%) scale(0.92); } }
   .bulle.panne { background: #b3261e; color: #ffffff; }
 
   /* 6. La morale, dans le ciel. */
-  .message { position: absolute; top: 5cqw; left: 6cqw; right: 6cqw; margin: 0; font-family: var(--titre); font-weight: 850; font-size: 6cqw; line-height: 1.05; }
+  .message { position: absolute; top: calc(5 * var(--pl)); left: calc(6 * var(--pl)); right: calc(6 * var(--pl)); margin: 0; font-family: var(--titre); font-weight: 850; font-size: calc(6 * var(--pl)); line-height: 1.05; }
   .message span { display: block; animation: entre 0.6s var(--sortie) 0.3s both; }
-  .message .fort { width: fit-content; margin-top: 1.5cqw; padding: 0.05em 0.25em; border-radius: 0.12em; background: var(--jaune); color: var(--marque); animation-delay: 1.8s; }
+  .message .fort { width: fit-content; margin-top: calc(1.5 * var(--pl)); padding: 0.05em 0.25em; border-radius: 0.12em; background: var(--jaune); color: var(--marque); animation-delay: 1.8s; }
 
   /* Mouvement réduit : les étapes en vignettes fixes. */
   .vignettes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 12px; counter-reset: etape; }

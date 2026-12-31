@@ -118,7 +118,7 @@
 
   {#if autres.length}
     <details class="boite ajout">
-      <summary>Ajouter des candidats ({autres.length} autre{autres.length > 1 ? "s" : ""})</summary>
+      <summary>Ajouter des candidats ({autres.length}&nbsp;autre{autres.length > 1 ? "s" : ""})</summary>
       <p class="discret petit">{#if !enSilence}Ces candidats sont sous {selection.seuil} % dans la moyenne des sondages, ou n'y figurent pas.{" "}{/if}Coche ceux que tu veux voir partir de la gare, puis ajoute-les.</p>
       <ul>
         {#each autres as c (c.id)}
@@ -186,9 +186,11 @@
   .quai h2 { margin: 0; }
   .quai > p { margin: 0 0 12px; }
   @media (min-width: 720px) { .quai.large { grid-column: span 2; } }
-  .gare { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
+  .gare { list-style: none; padding: 0; margin: 0; text-wrap: balance; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
   .gare button { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) 92px; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; border: 2px solid transparent; background: var(--creux); border-radius: 12px; text-align: left; line-height: 1.15; }
   .gare svg { width: 100%; height: auto; }
+  /* Tout petit écran, ou affichage agrandi : le nom garde sa place. */
+  @media (max-width: 350px) { .quai { padding: 12px; } .gare button { grid-template-columns: auto minmax(0, 1fr) 70px; gap: 8px; font-size: 16px; } }
 
   .ajout { margin-top: 14px; }
   .ajout summary { font-weight: 700; min-height: 32px; }

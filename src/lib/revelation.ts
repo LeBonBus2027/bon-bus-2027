@@ -54,7 +54,7 @@ export const VU: Record<Niveau, string> = {
   pas: "un bus cabossé", jamais: "une épave", inconnu: "un bus gris",
 };
 
-export const arrets = (n: number) => (n === 0 ? "pile devant ta porte" : `${n} arrêt${n > 1 ? "s" : ""}`);
+export const arrets = (n: number) => (n === 0 ? "pile devant ta porte" : `${n}\u00a0arrêt${n > 1 ? "s" : ""}`);
 /** Pour les afficheurs et les colonnes étroites : « 9 arrêts », « à ta porte ». */
 export const arretsCourts = (n: number) => (n === 0 ? "à ta porte" : arrets(n));
 /** « s'arrête à 9 arrêts de chez toi », « s'arrête pile devant ta porte ». */
@@ -145,7 +145,7 @@ function verdict(r: Omit<Revelation, "metaphore" | "message">, classement: reado
   // Autres bus au même arrêt que lui : le site affiche des arrêts, il ne peut pas dire « le plus » sans le préciser.
   const autres = classement.filter(c => c !== r.meilleur && c.trajet.arrets === nm);
   const aussi = nm === 0 ? arrets(0) : `à ${arrets(nm)}`;
-  if (autres.length) phrases.push(autres.length === 1 ? `${autres[0]!.candidat.nom} s'arrête aussi ${aussi}.` : `${autres.length} autres bus s'arrêtent aussi ${aussi}.`);
+  if (autres.length) phrases.push(autres.length === 1 ? `${autres[0]!.candidat.nom} s'arrête aussi ${aussi}.` : `${autres.length}\u00a0autres bus s'arrêtent aussi ${aussi}.`);
   if (r.meilleur.trajet.incomplet) phrases.push(`La position ${de(n)} est inconnue sur beaucoup de tes questions : ce résultat est à prendre avec prudence.`);
   return phrases.join(" ");
 }

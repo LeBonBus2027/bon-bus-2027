@@ -78,23 +78,32 @@
 <style>
   /* La ville occupe tout le premier écran, d'un bord à l'autre ; le titre est posé dans le ciel. */
   .hero { position: relative; isolation: isolate; margin: -20px calc(50% - 50vw) 0; height: calc(100svh - 64px); min-height: 590px; max-height: 860px; overflow: hidden; }
-  .hero > :global(.rue) { z-index: -1; --h: min(70cqh, 104cqw, 580px); }
+  .hero > :global(.rue) { z-index: -1; --h: min(70 * var(--ph), 104 * var(--pl), 580px); }
+  /* Téléphone : les toits s'arrêtent sous le texte (375 px de haut), et le soleil se pose sur la colline. */
+  @media (max-width: 700px) and (min-height: 501px) {
+    .hero > :global(.rue) { --h: min(104 * var(--pl), (100 * var(--ph) - 375px) * 1.54, 580px); }
+    .hero > :global(.rue .astre) { top: auto; bottom: calc(var(--h) * 0.6); right: calc(9 * var(--pl)); }
+  }
   .titre { max-width: 1080px; margin: 0 auto; padding: 16px 16px 0; }
   .haut { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .haut p { margin: 0; font-weight: 750; }
-  .theme { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; font-size: 16px; border-radius: 999px; background: var(--carte); border-color: var(--carte); }
-  h1 { font-size: clamp(54px, 15.5vw, 118px); line-height: 0.84; margin: clamp(10px, 2.5svh, 28px) 0 12px; max-width: 8.2em; font-weight: 900; }
+  .theme { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; font-size: 16px; border-radius: 999px; background: var(--carte); border-color: var(--carte); }
+  h1 { font-size: clamp(44px, 15.5vw, 118px); line-height: 0.84; margin: clamp(10px, 2.5svh, 28px) 0 12px; max-width: 5.8em; font-weight: 900; }
   .chapo { max-width: 32em; font-size: clamp(17px, 2vw, 20px); line-height: 1.35; font-weight: 600; margin-bottom: 16px; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .actions .principal { font-size: 22px; min-height: 60px; padding-inline: 34px; }
   .second { min-height: 60px; padding-inline: 24px; background: var(--carte); border-color: var(--carte); font-size: 20px; }
   .duree { font-weight: 650; margin-left: 4px; }
-  @media (max-width: 420px) { .duree { flex-basis: 100%; margin: 0; } }
+  @media (max-width: 480px) { .duree { flex-basis: 100%; margin: 0; } }
+  /* Tout petit écran, ou affichage agrandi : les deux boutons tiennent côte à côte. */
+  @media (max-width: 350px) { .actions .principal { padding-inline: 26px; } .second { padding-inline: 20px; } }
   @media (min-width: 860px) { .chapo { max-width: 26em; } }
-  /* Écran large et bas (petit portable) : titre plus petit et rue plus basse, pour que le texte reste dans le ciel. */
-  @media (min-width: 860px) and (max-height: 820px) {
-    .hero > :global(.rue) { --h: 60cqh; }
-    h1 { font-size: 11.5svh; margin: 4px 0 10px; }
+  /* Téléphone couché : la ville tient presque dans l'écran. */
+  @media (min-width: 600px) and (max-height: 500px) { .hero { min-height: 430px; } }
+  /* Écran large et bas (petit portable, téléphone couché) : titre plus petit et rue plus basse, pour que le texte reste dans le ciel. */
+  @media (min-width: 860px) and (max-height: 820px), (min-width: 600px) and (max-height: 500px) {
+    .hero > :global(.rue) { --h: calc(60 * var(--ph)); }
+    h1 { font-size: max(11.5svh, 44px); margin: 4px 0 10px; }
     .chapo { max-width: none; margin-bottom: 12px; }
   }
   /* Place réservée à la bande-annonce le temps qu'elle arrive : la page ne saute pas. */

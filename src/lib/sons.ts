@@ -4,7 +4,8 @@ let actif = false;
 
 export function activerSon(oui: boolean) {
   actif = oui;
-  if (oui) { ctx ??= new AudioContext(); ctx.resume().catch(() => undefined); } else ctx?.suspend().catch(() => undefined);
+  // Fermé plutôt que suspendu : sinon, la fin d'un bruit coupé reviendrait en remettant le son.
+  if (oui) { ctx ??= new AudioContext(); ctx.resume().catch(() => undefined); } else { ctx?.close().catch(() => undefined); ctx = null; }
 }
 
 function note(type: OscillatorType, de: number, a: number, debut: number, duree: number, volume: number) {

@@ -18,7 +18,7 @@ Données MonVote2027, 100 questions, 20 candidats. Distance en arrêts : 0 = de
 | Delphine Batho | 88 (3) | 0, 1 | Jean-Luc Mélenchon (3) | 100 % | 1 (3 arrêts) | 100 % / 100 % | 18, 1 |
 | Xavier Bertrand | 76 (6) | 1, 1 | David Lisnard (4) | 100 % | 1 (3 arrêts) | 100 % / 100 % | 16, 1 |
 | Juan Branco | 61 (5) | 1, 1 | Fabien Roussel (6) | 100 % | 1 (3 arrêts) | 100 % / 100 % | 16, 1 |
-| Dominique de Villepin | 78 (5) | 1, 1 | Raphaël Glucksmann (6) | 100 % | 1 (1 arrêts) | 100 % / 100 % | 15, 1 |
+| Dominique de Villepin | 78 (6) | 1, 1 | Raphaël Glucksmann (6) | 100 % | 1 (1 arrêts) | 100 % / 100 % | 15, 1 |
 | Nicolas Dupont-Aignan | 95 (8) | 1, 1 | Éric Zemmour (5) | 100 % | 1 (3 arrêts) | 100 % / 100 % | 17, 1 |
 | Raphaël Glucksmann | 86 (7) | 1, 1 | Delphine Batho (4) | 100 % | 1 (3 arrêts) | 100 % / 100 % | 17, 1 |
 | Anasse Kazib | 94 (2) | 0, 1 | Jean-Luc Mélenchon (2) | 100 % | 1 (4 arrêts) | 100 % / 100 % | 19, 1 |
@@ -28,7 +28,7 @@ Données MonVote2027, 100 questions, 20 candidats. Distance en arrêts : 0 = de
 | Antoine Mikolajczak | 72 (9) | 1, 1 | Raphaël Glucksmann (5) | 100 % | 1 (2 arrêts) | 100 % / 100 % | 15, 1 |
 | Édouard Philippe | 91 (10) | 1, 1 | Gabriel Attal (4) | 100 % | 1 (2 arrêts) | 100 % / 100 % | 16, 1 |
 | Florian Philippot | 80 (3) | 0, 1 | Nicolas Dupont-Aignan (4) | 100 % | 1 (3 arrêts) | 100 % / 100 % | 18, 1 |
-| Natacha Polony | 76 (11) | 1, 1 | Nicolas Dupont-Aignan (6) | 100 % | 1 (2 arrêts) | 100 % / 100 % | 15, 1 |
+| Natacha Polony | 76 (10) | 1, 1 | Nicolas Dupont-Aignan (6) | 100 % | 1 (2 arrêts) | 100 % / 100 % | 15, 1 |
 | Bruno Retailleau | 93 (6) | 1, 1 | David Lisnard (3) | 100 % | 1 (4 arrêts) | 100 % / 100 % | 18, 1 |
 | Fabien Roussel | 97 (6) | 1, 1 | Jean-Luc Mélenchon (4) | 100 % | 1 (3 arrêts) | 100 % / 100 % | 17, 1 |
 | Éric Zemmour | 96 (4) | 0, 1 | Bruno Retailleau (4) | 100 % | 1 (4 arrêts) | 100 % / 100 % | 18, 1 |
@@ -39,22 +39,22 @@ Part des électeurs pour qui chaque candidat arrive premier (2 000 électeurs). 
 
 | Candidat | 100 questions | 20 questions |
 |---|---|---|
-| Gabriel Attal | 12 % | 10 % |
+| Gabriel Attal | 12 % | 9 % |
 | Dominique de Villepin | 10 % | 5 % |
 | Édouard Philippe | 10 % | 8 % |
 | Fabien Roussel | 7 % | 5 % |
-| Antoine Mikolajczak | 6 % | 5 % |
+| Antoine Mikolajczak | 6 % | 6 % |
 | Marine Le Pen | 6 % | 7 % |
 | Natacha Polony | 6 % | 5 % |
-| Raphaël Glucksmann | 5 % | 5 % |
 | Delphine Batho | 5 % | 5 % |
+| Raphaël Glucksmann | 5 % | 5 % |
 | Éric Zemmour | 5 % | 6 % |
 | Nicolas Dupont-Aignan | 4 % | 4 % |
 | Anasse Kazib | 4 % | 5 % |
 | Florian Philippot | 4 % | 4 % |
 | Nathalie Arthaud | 3 % | 5 % |
 | David Lisnard | 3 % | 4 % |
-| François Asselineau | 3 % | 3 % |
+| François Asselineau | 3 % | 2 % |
 | Xavier Bertrand | 3 % | 3 % |
 | Bruno Retailleau | 2 % | 5 % |
 | Juan Branco | 2 % | 3 % |
@@ -64,7 +64,7 @@ Part des électeurs pour qui chaque candidat arrive premier (2 000 électeurs). 
 
 3000 électeurs proches d'un candidat (20 questions, un tiers de réponses au hasard) choisissent 1 à 3 thèmes prioritaires au hasard.
 
-- Le candidat qui pense comme eux perd la 1re place : 1,6 % des cas.
+- Le candidat qui pense comme eux perd la 1re place : 1,7 % des cas.
 - … sans que le nouveau premier fasse mieux que lui sur les thèmes choisis : 0.
 - Bus qui avancent alors que tu es en désaccord avec eux sur ces thèmes, ou qui reculent alors que tu es d'accord : 0.
 - Clones parfaits qui ne retrouvent plus leur candidat en 1er : 0.

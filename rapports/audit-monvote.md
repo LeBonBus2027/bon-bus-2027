@@ -1,6 +1,6 @@
 # Audit des données MonVote2027
 
-Données importées le 2026-12-21 depuis https://monvote2027.fr/donnees : 100 questions, 20 candidats.
+Données importées le 2026-12-31 depuis https://monvote2027.fr/donnees : 100 questions, 20 candidats.
 Cet audit ne vérifie pas chaque position une par une contre les déclarations des candidats : MonVote2027 ne publie pas de source par position dans ses données. Il cherche les déséquilibres visibles dans les données elles-mêmes.
 
 ## En bref
@@ -35,8 +35,8 @@ Une position « tranchée » vaut ±2 (tout à fait d'accord ou pas du tout), un
 | François Asselineau | 8 | 13 | 17 | 24 | 21 | 17 | 1,1 | 54 % |
 | Édouard Philippe | 10 | 38 | 10 | 22 | 11 | 9 | 1,1 | 36 % |
 | Antoine Mikolajczak | 5 | 14 | 9 | 33 | 11 | 28 | 1,1 | 61 % |
-| Dominique de Villepin | 4 | 26 | 5 | 37 | 6 | 22 | 1,1 | 55 % |
-| Natacha Polony | 3 | 27 | 11 | 26 | 9 | 24 | 1,0 | 46 % |
+| Dominique de Villepin | 4 | 26 | 6 | 36 | 6 | 22 | 1,1 | 54 % |
+| Natacha Polony | 3 | 27 | 10 | 27 | 9 | 24 | 1,0 | 47 % |
 
 ## 2. L'axe principal des positions
 
@@ -45,22 +45,22 @@ Une analyse en composantes principales résume les 100 positions de chaque candi
 | Candidat | Axe 1 | Axe 2 |
 |---|---|---|
 | Jean-Luc Mélenchon | -17,2 | 0,5 |
-| Anasse Kazib | -16,0 | 2,5 |
+| Anasse Kazib | -15,9 | 2,4 |
 | Delphine Batho | -12,8 | -2,5 |
 | Nathalie Arthaud | -12,0 | 0,9 |
 | Fabien Roussel | -11,6 | 1,1 |
 | Raphaël Glucksmann | -8,5 | -6,5 |
 | Antoine Mikolajczak | -4,5 | -4,7 |
-| Dominique de Villepin | -3,3 | -2,4 |
+| Dominique de Villepin | -3,2 | -2,5 |
 | Juan Branco | -3,1 | 2,2 |
 | François Asselineau | -0,3 | 7,2 |
-| Natacha Polony | 2,0 | 1,7 |
+| Natacha Polony | 1,9 | 1,8 |
 | Florian Philippot | 3,6 | 9,6 |
 | Gabriel Attal | 7,4 | -7,7 |
 | Édouard Philippe | 7,6 | -7,6 |
 | Nicolas Dupont-Aignan | 7,8 | 7,9 |
 | Xavier Bertrand | 8,2 | -3,6 |
-| Marine Le Pen | 11,0 | 4,2 |
+| Marine Le Pen | 11,0 | 4,1 |
 | David Lisnard | 13,2 | -2,7 |
 | Éric Zemmour | 13,8 | 3,1 |
 | Bruno Retailleau | 14,6 | -3,0 |
@@ -126,10 +126,10 @@ Un électeur qui pense comme le candidat, mais qui glisse d'un cran vers « d'ac
 | Fabien Roussel | 88 % | 12 % | 0 % |
 | Raphaël Glucksmann | 88 % | 10 % | 2 % |
 | Antoine Mikolajczak | 75 % | 16 % | 9 % |
-| Dominique de Villepin | 86 % | 12 % | 2 % |
-| Juan Branco | 91 % | 7 % | 3 % |
+| Dominique de Villepin | 84 % | 12 % | 4 % |
+| Juan Branco | 91 % | 6 % | 3 % |
 | François Asselineau | 84 % | 3 % | 13 % |
-| Natacha Polony | 75 % | 16 % | 9 % |
+| Natacha Polony | 75 % | 15 % | 9 % |
 | Florian Philippot | 91 % | 8 % | 1 % |
 | Gabriel Attal | 93 % | 0 % | 7 % |
 | Édouard Philippe | 73 % | 10 % | 17 % |
@@ -157,8 +157,8 @@ Un électeur qui pense comme le candidat, mais qui glisse d'un cran vers « d'ac
 | Clones pile devant la maison (sur 21) | 8 | 20 | 20 |
 | Clone le plus loin de chez lui (arrêts) | 2,0 | 0,0 | 0,0 |
 | Clones « modérés » qui retrouvent leur candidat en 1er | 18 | 19 | 17 |
-| Anti-clone : arrêts (min) | 15,1 | 13,6 | 10,1 |
+| Anti-clone : arrêts (min) | 15,1 | 13,7 | 10,3 |
 | Électeurs réalistes qui retrouvent leur candidat | 100 % | 100 % | 100 % |
-| Électeurs au hasard : premier le plus fréquent | Dominique de Villepin 13 % | Natacha Polony 13 % | Natacha Polony 25 % |
+| Électeurs au hasard : premier le plus fréquent | Dominique de Villepin 13 % | Natacha Polony 12 % | Dominique de Villepin 24 % |
 | Électeurs au hasard : premier le plus rare | Jean-Luc Mélenchon 1 % | Jean-Luc Mélenchon 0 % | Anasse Kazib 0 % |
 | « Toujours plutôt d'accord » → 1er | Juan Branco | Juan Branco | Antoine Mikolajczak |

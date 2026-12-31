@@ -80,7 +80,7 @@
   .contenu > :last-child { margin-bottom: 0; }
   .nav { justify-content: flex-end; flex-wrap: nowrap; margin: 18px 0 0; }
   .nav button { display: inline-flex; align-items: center; gap: 8px; }
-  .nav .principal { flex: 1; justify-content: center; }
+  .nav .principal { flex: 1; justify-content: center; padding-inline: 16px; }
   @media (min-width: 860px) { .diapo { padding: 24px 28px 28px; } }
   @media (prefers-reduced-motion: reduce) { .contenu.avance, .contenu.recule { animation: none; } }
 </style>
