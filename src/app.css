@@ -1,133 +1,176 @@
 /*
- * Direction graphique « Signalétique transport » (choisie le 19 octobre 2026) :
- * bleu nuit + jaune signal, typographie grasse, petits titres en capitales.
+ * Direction graphique « La ville » : bleu nuit + jaune signal (choisis le 19 octobre 2026), posés sur une ville illustrée.
+ * Mode clair = la ville de jour ; mode sombre = la même ville, la nuit, fenêtres allumées.
  * Le jaune ne sert QUE de fond ou de surlignage (texte jaune sur blanc illisible) ; texte jaune seulement sur bleu nuit.
+ *
+ * Polices (licence OFL, hébergées ici) : Sofia Sans, le caractère de signalétique de la ville de Sofia, et sa version
+ * extra-étroite pour les titres ; Doto, à points, pour la girouette et l'afficheur.
  */
+@font-face { font-family: "Sofia Sans"; src: url("./polices/sofia-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+@font-face { font-family: "Sofia Etroite"; src: url("./polices/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+@font-face { font-family: "Doto"; src: url("./polices/doto-latin-full-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
 :root {
   --nuit: #0b1f3a;
   --jaune: #ffcd00;
-  --fond: #ffffff;
-  --carte: #f2f4f7;
+  --fond: #edf4f9;
+  --carte: #ffffff;
+  --creux: #dfeaf3;            /* champs, rails de jauge, survols */
   --encre: var(--nuit);
-  --discret: #4a5b72;          /* contraste ≥ 6:1 sur blanc et sur gris clair */
-  --trait: #c9d2de;
-  --accent: var(--jaune);      /* fonds, bordures, surlignages */
+  --discret: #44566e;          /* contraste ≥ 6:1 sur le fond et sur les cartes */
+  --trait: #c3d2e0;
+  --accent: var(--jaune);
   --accent-texte: var(--nuit);
   --bleu: #1565c0;
-  --lien: #1565c0;             /* contraste 5,7:1 sur blanc */
+  --lien: #0f5cb5;
   --rouge: #c62828;
-  --rayon: 8px;
-  --marque: #0b1f3a;           /* bleu nuit de marque : fonds du bandeau, texte sur jaune ; ne change pas en mode sombre */
-  --contour: var(--encre);     /* bordures des boutons et panneaux */
-  --panneau: #ffffff;          /* fond des cartes à bus (toujours clair, comme un panneau) */
+  --rayon: 14px;
+  --marque: #0b1f3a;           /* bleu nuit de marque ; ne change pas en mode sombre */
+  --marque-clair: #16325a;
+  --contour: var(--encre);
+  --panneau: #ffffff;          /* fond des cartes à bus */
+  --panneau-encre: #0b1f3a;
   --surligne: linear-gradient(transparent 58%, var(--jaune) 58%);
+  --ombre: 0 1px 2px rgb(11 31 58 / 0.08), 0 8px 24px -12px rgb(11 31 58 / 0.28);
+  --titre: "Sofia Etroite", "Arial Narrow", system-ui, sans-serif;
+  --texte: "Sofia Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --points: "Doto", ui-monospace, Consolas, monospace;
+  --sortie: cubic-bezier(0.23, 1, 0.32, 1);
+  --traverse: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* La ville de jour. */
+  --ciel-haut: #7cc4ea; --ciel-bas: #fbe9c4; --astre: #fff3b8; --nuage: #ffffff;
+  --colline-1: #a9d3c9; --colline-2: #7fbba6; --loin: #a8c6da;
+  --mur-1: #f7efe2; --mur-2: #f0c9a4; --mur-3: #e79c7c; --mur-4: #9cc7c4; --mur-5: #f5d885;
+  --toit-1: #58708e; --toit-2: #c2634a; --toit-3: #3f566f;
+  --fenetre: #5d86a8; --fenetre-vive: #7fa9c6; --volet: #3f7f86; --boiserie: #ffffff;
+  --feuille-1: #4f9a6a; --feuille-2: #76b56f; --tronc: #7a5a43;
+  --trottoir: #dbe2ea; --bordure: #b5c1cf; --bitume: #56657c; --bitume-2: #48566c; --ligne-route: #ffffff;
+  --lampe: #ffffff; --halo: transparent; --store: #e2604a; --herbe: #8cc27c;
   color-scheme: light;
 }
 
 /*
  * Mode sombre : suit le réglage du téléphone ou de l'ordinateur, sauf si le bouton de l'accueil l'a forcé
  * (data-theme="light" ou "dark" sur <html>, gardé en mémoire le temps de la visite seulement).
- * Les bus et la carte restent sur fond clair.
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --fond: #0e1726;
-    --carte: #17243a;
-    --encre: #e9eef5;
-    --discret: #b4c0d0;
-    --trait: #33465f;
-    --lien: #8ab4ff;
-    --bleu: #8ab4ff;
-    --contour: #e9eef5;
-    --surligne: linear-gradient(transparent 84%, var(--jaune) 84%);
+    --fond: #0c1729; --carte: #15253f; --creux: #1f3352; --encre: #ecf2f9; --discret: #b6c4d6; --trait: #345072;
+    --lien: #93bdff; --bleu: #93bdff; --contour: #dce7f3; --panneau: #1a2d4b; --panneau-encre: #ecf2f9; --rouge: #ff8f85;
+    --surligne: linear-gradient(transparent 86%, var(--jaune) 86%);
+    --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -12px rgb(0 0 0 / 0.6);
+    --ciel-haut: #0a1531; --ciel-bas: #3f4c80; --astre: #f4f0d8; --nuage: #33416d;
+    --colline-1: #26375c; --colline-2: #1d2d4c; --loin: #2b3b66;
+    --mur-1: #4c5a7c; --mur-2: #5a5272; --mur-3: #5e4664; --mur-4: #35597a; --mur-5: #5d5c72;
+    --toit-1: #1b2947; --toit-2: #3b2c48; --toit-3: #16223d;
+    --fenetre: #26375a; --fenetre-vive: #ffd873; --volet: #24425c; --boiserie: #7482a3;
+    --feuille-1: #1f4a4c; --feuille-2: #2b5d58; --tronc: #2c2a3c;
+    --trottoir: #46557a; --bordure: #2f3d60; --bitume: #1a2541; --bitume-2: #141d35; --ligne-route: #8b9abb;
+    --lampe: #ffe9a6; --halo: #ffd873; --store: #8c4555; --herbe: #28504c;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --fond: #0e1726;
-  --carte: #17243a;
-  --encre: #e9eef5;
-  --discret: #b4c0d0;
-  --trait: #33465f;
-  --lien: #8ab4ff;
-  --bleu: #8ab4ff;
-  --contour: #e9eef5;
-  --surligne: linear-gradient(transparent 84%, var(--jaune) 84%);
+  --fond: #0c1729; --carte: #15253f; --creux: #1f3352; --encre: #ecf2f9; --discret: #b6c4d6; --trait: #345072;
+  --lien: #93bdff; --bleu: #93bdff; --contour: #dce7f3; --panneau: #1a2d4b; --panneau-encre: #ecf2f9; --rouge: #ff8f85;
+  --surligne: linear-gradient(transparent 86%, var(--jaune) 86%);
+  --ombre: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -12px rgb(0 0 0 / 0.6);
+  --ciel-haut: #0a1531; --ciel-bas: #3f4c80; --astre: #f4f0d8; --nuage: #33416d;
+  --colline-1: #26375c; --colline-2: #1d2d4c; --loin: #2b3b66;
+  --mur-1: #4c5a7c; --mur-2: #5a5272; --mur-3: #5e4664; --mur-4: #35597a; --mur-5: #5d5c72;
+  --toit-1: #1b2947; --toit-2: #3b2c48; --toit-3: #16223d;
+  --fenetre: #26375a; --fenetre-vive: #ffd873; --volet: #24425c; --boiserie: #7482a3;
+  --feuille-1: #1f4a4c; --feuille-2: #2b5d58; --tronc: #2c2a3c;
+  --trottoir: #46557a; --bordure: #2f3d60; --bitume: #1a2541; --bitume-2: #141d35; --ligne-route: #8b9abb;
+  --lampe: #ffe9a6; --halo: #ffd873; --store: #8c4555; --herbe: #28504c;
   color-scheme: dark;
 }
 
 /* Contraste renforcé (réglage d'accessibilité du système) : plus de gris, bordures pleines. */
 @media (prefers-contrast: more) {
   :root { --discret: var(--encre); --trait: var(--encre); }
-  button, .boite, .info { border-width: 3px; }
-  .info { border-color: var(--encre); }
-  .boite { border: 3px solid var(--encre); }
+  button { border-width: 3px; }
+  .boite, .info { border: 3px solid var(--encre); }
 }
 
 * { box-sizing: border-box; }
-
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--trait) var(--fond); }
+::selection { background: var(--jaune); color: var(--marque); }
 
 body {
   margin: 0;
   background: var(--fond);
   color: var(--encre);
-  font: 18px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 500 18px/1.5 var(--texte);
+  overflow-x: clip;
 }
 
-main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 56px; min-height: 70vh; }
+/* Colonne de lecture, pour les écrans de texte. */
+.colonne { max-width: 720px; margin-inline: auto; }
 
-h1 { font-size: clamp(28px, 6.5vw, 38px); line-height: 1.08; margin: 8px 0 12px; font-weight: 900; letter-spacing: -0.01em; }
-h2 { font-size: 22px; margin: 28px 0 10px; font-weight: 800; }
+h1, h2 { font-family: var(--titre); font-weight: 850; text-wrap: balance; }
+h1 { font-size: clamp(38px, 9vw, 60px); line-height: 0.95; margin: 8px 0 12px; letter-spacing: -0.005em; }
+h2 { font-size: clamp(28px, 6vw, 36px); line-height: 1; margin: 40px 0 12px; }
 h3 { font-weight: 800; }
-p { margin: 0 0 12px; }
-a { color: var(--lien); }
+p { margin: 0 0 12px; text-wrap: pretty; }
+a { color: var(--lien); text-underline-offset: 0.18em; text-decoration-thickness: 1.5px; }
 
-/* Petit titre de signalétique : capitales espacées. */
-.etiquette-signal { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+/* Repère de signalétique (compteurs, étapes). */
+.etiquette-signal { font-size: 15px; font-weight: 750; }
 
 button {
   font: inherit;
   min-height: 48px;
   padding: 10px 18px;
-  border-radius: 6px;
-  border: 2px solid var(--contour);
-  background: var(--fond);
+  border-radius: 12px;
+  border: 2px solid var(--trait);
+  background: var(--carte);
   color: var(--encre);
   font-weight: 700;
   cursor: pointer;
+  transition: transform 0.16s var(--sortie), background-color 0.16s ease, border-color 0.16s ease;
+  touch-action: manipulation;
 }
+button:active:not(:disabled) { transform: scale(0.97); }
 button.principal {
   background: var(--jaune); border-color: var(--jaune); color: var(--marque);
-  font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; padding: 12px 22px;
+  font-weight: 850; font-size: 20px; padding: 12px 24px; min-height: 56px;
 }
-button.principal:hover:not(:disabled) { border-color: var(--contour); }
-button.discret { border-color: var(--trait); color: var(--discret); font-weight: 600; }
-button:disabled { opacity: 0.4; cursor: default; }
-button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }
+button.discret { background: transparent; border-color: transparent; color: var(--discret); font-weight: 650; padding-inline: 12px; }
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled) { border-color: var(--contour); }
+  button.principal:hover:not(:disabled) { background: #ffd935; border-color: var(--contour); }
+  button.discret:hover:not(:disabled) { border-color: var(--trait); color: var(--encre); }
+}
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }
 summary { cursor: pointer; }
+input { accent-color: var(--bleu); caret-color: var(--bleu); }
 
-.boite { background: var(--carte); border-radius: var(--rayon); padding: 16px; }
-/* Encadré d'information : pictogramme « i » rond, comme un panneau d'information voyageurs. */
-.info { display: flex; gap: 12px; align-items: flex-start; background: var(--carte); border: 2px solid var(--trait); border-radius: var(--rayon); padding: 10px 14px; }
-.info::before {
-  content: "i"; flex: none; width: 26px; height: 26px; border-radius: 50%; margin-top: 1px;
-  display: grid; place-items: center; background: var(--jaune); color: var(--marque); font-weight: 900; font-style: normal;
-}
+.boite { background: var(--carte); border-radius: var(--rayon); padding: 18px; }
+.info { background: var(--creux); border-radius: var(--rayon); padding: 14px 16px; }
 .discret { color: var(--discret); }
-.petit { font-size: 15.5px; }
+.petit { font-size: 16px; line-height: 1.45; }
 .rangee { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* La morale de fin, surlignée en jaune. */
-.morale { font-weight: 800; }
+.morale { font-weight: 800; font-size: 20px; line-height: 1.4; }
 .morale span { background: var(--surligne); }
-/* La métaphore s'affiche comme la girouette d'un bus : texte jaune à chasse fixe sur bleu nuit (contraste 11:1). */
+/* La métaphore s'affiche comme la girouette d'un bus : points lumineux jaunes sur bleu nuit (contraste 11:1). */
 .girouette {
-  margin: 12px 0; padding: 14px 16px; border-radius: var(--rayon); background: var(--marque); color: var(--jaune);
-  font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 17px; font-weight: 700; line-height: 1.45;
-  box-shadow: inset 0 0 0 3px #13294a;
+  margin: 12px 0; padding: 18px; border-radius: var(--rayon); background: #071426; color: var(--jaune);
+  font-family: var(--points); font-size: 21px; font-weight: 900; line-height: 1.3;
+  border: 5px solid #1c2c45;
 }
+
+/* Changement d'écran : le nouvel écran arrive de la droite, comme le prochain arrêt. */
+@media (prefers-reduced-motion: no-preference) {
+  .arrivee-ecran { animation: arrivee-ecran 0.42s var(--sortie) both; }
+}
+@keyframes arrivee-ecran { from { opacity: 0; transform: translateX(28px); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; }

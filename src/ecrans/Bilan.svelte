@@ -1,6 +1,7 @@
 <script lang="ts">
   import Bus from "../lib/Bus.svelte";
   import BusAnime from "../lib/BusAnime.svelte";
+  import Icone from "../lib/Icone.svelte";
   import Photo from "../lib/Photo.svelte";
   import { R0, type Classe } from "../lib/calcul";
   import type { Candidat } from "../lib/donnees";
@@ -33,11 +34,11 @@
     {@const avant = bacs[c.candidat.id] ?? "inconnu"}
     {@const apres = revelation.peinture[c.candidat.id] ?? "bof"}
     <li class="ticket" style:--retard="{i * 0.2}s">
-      <p class="titre etiquette-signal">{titre}</p>
+      <p class="titre">{titre}</p>
       <p class="qui"><Photo id={c.candidat.id} taille={44} /> <strong>{c.candidat.nom}</strong></p>
       <p class="bus" aria-hidden="true">
         <svg viewBox="-34 -8 240 112"><Bus niveau={avant} /></svg>
-        <span class="fleche">→</span>
+        <span class="fleche"><Icone nom="fleche" /></span>
         <span class="apres"><BusAnime niveau={apres} effet={effet(avant, apres)} retard={i * 0.2 + 0.3} /></span>
       </p>
       <p class="arrets">{arrets(c.trajet.arrets)}</p>
@@ -47,18 +48,19 @@
 </ul>
 
 <style>
-  .bilan { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-  .seul { grid-template-columns: minmax(0, 340px); }
-  .ticket { background: var(--panneau); color: var(--marque); border: 2px solid var(--contour); border-radius: var(--rayon); overflow: hidden; display: grid; animation: entree 0.5s ease-out both; animation-delay: var(--retard); }
+  .bilan { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; }
+  /* Un vrai ticket : la souche, une perforation, le voyage. */
+  .ticket { --trou: 9px; background: var(--creux); color: var(--encre); border-radius: 14px; padding: 0 16px 14px; animation: entree 0.4s var(--sortie) both; animation-delay: var(--retard);
+    -webkit-mask: radial-gradient(circle var(--trou) at 0 48px, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--trou) at 100% 48px, #0000 98%, #000) 100% 0 / 51% 100% no-repeat;
+    mask: radial-gradient(circle var(--trou) at 0 48px, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--trou) at 100% 48px, #0000 98%, #000) 100% 0 / 51% 100% no-repeat; }
   @keyframes entree { from { opacity: 0; transform: translateY(10px); } }
-  .ticket p { margin: 0; padding-inline: 12px; }
-  /* Bandeau façon girouette : jaune sur bleu nuit. */
-  .titre { background: var(--marque); color: var(--jaune); padding-block: 6px; font-size: 13px; }
-  .qui { display: flex; align-items: center; gap: 10px; padding-top: 10px; font-size: 17px; }
-  .bus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; padding-top: 4px; }
-  .bus > svg, .apres { width: 100%; max-width: 110px; height: auto; justify-self: center; }
-  .fleche { font-size: 22px; font-weight: 900; }
-  .arrets { font-size: 26px; font-weight: 900; line-height: 1.1; padding-top: 2px; }
-  .phrase { padding-bottom: 12px; font-size: 15px; color: #4a5b72; }
+  .ticket p { margin: 0; }
+  .titre { font-family: var(--titre); font-weight: 850; font-size: 26px; line-height: 48px; border-bottom: 2px dashed var(--trait); }
+  .qui { display: flex; align-items: center; gap: 10px; padding-top: 14px; font-size: 19px; }
+  .bus { display: grid; grid-template-columns: 1fr auto 1.4fr; align-items: center; gap: 8px; padding-top: 6px; }
+  .bus > svg, .apres { width: 100%; max-width: 170px; height: auto; justify-self: center; }
+  .fleche { color: var(--discret); }
+  .arrets { font-family: var(--titre); font-size: 38px; font-weight: 850; line-height: 1; padding-top: 4px; }
+  .phrase { font-size: 16.5px; line-height: 1.4; padding-top: 4px; }
   @media (prefers-reduced-motion: reduce) { .ticket { animation: none; } }
 </style>

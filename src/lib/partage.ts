@@ -37,6 +37,6 @@ export function lignesTicket(revelation: Revelation, bacs: Readonly<Record<strin
     avant: bacs[c.candidat.id] ?? "inconnu", apres: revelation.peinture[c.candidat.id] ?? "bof", arrets: c.trajet.arrets,
     effet: effet(bacs[c.candidat.id] ?? "inconnu", revelation.peinture[c.candidat.id] ?? "bof"),
   });
-  const lui = ligne(intuition ? "MON BUS PRÉFÉRÉ ME RAMÈNE BIEN" : "CELUI QUI ME RAMÈNE", meilleur);
-  return decu ? [ligne("MON COUP DE CŒUR", decu), lui] : [lui];
+  const lui = ligne(intuition ? "Mon bus préféré me ramène bien" : "Celui qui me ramène", meilleur);
+  return decu ? [ligne("Mon coup de cœur", decu), lui] : [lui];
 }

@@ -13,7 +13,7 @@
 </script>
 
 <div class="afficheur">
-  <p class="tete" aria-hidden="true"><span class="point"></span>Terminus · arrivées</p>
+  <p class="tete" aria-hidden="true">Arrivées chez toi</p>
   <ol aria-label="Les {podium.length} bus qui s'arrêtent le plus près de chez toi, sur {total}">
     {#each podium as c, i (c.candidat.id)}
       <li class:premier={i === 0} style:--retard="{0.15 + i * 0.25}s">
@@ -27,26 +27,17 @@
 </div>
 
 <style>
-  /* Afficheur d'arrêt : mêmes couleurs que la girouette (contraste 11:1), ne change pas en mode sombre. */
-  .afficheur {
-    margin: 4px 0 12px; padding: 10px 12px 12px; border-radius: var(--rayon); background: var(--marque); color: var(--jaune);
-    box-shadow: inset 0 0 0 3px #13294a, 0 6px 0 #13294a;
-    font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; font-weight: 700;
-  }
-  .tete { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
-  .point { width: 8px; height: 8px; border-radius: 50%; background: var(--jaune); animation: clignote 1.2s steps(2, jump-none) infinite; }
-  @keyframes clignote { 50% { opacity: 0.2; } }
-  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; perspective: 600px; }
-  li {
-    display: grid; grid-template-columns: 1.6em auto 1fr auto; align-items: center; gap: 10px;
-    padding: 6px 8px; border-radius: 6px; background: #13294a; font-size: 16px;
-    transform-origin: top; animation: palette 0.55s cubic-bezier(.3, 1.4, .5, 1) var(--retard) both;
-  }
-  @keyframes palette { from { transform: rotateX(-95deg); opacity: 0; } to { transform: none; opacity: 1; } }
-  .premier { font-size: 19px; padding-block: 9px; box-shadow: inset 0 0 0 2px var(--jaune); }
-  .rang { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 4px; background: var(--jaune); color: var(--marque); font-weight: 900; }
-  .nom { color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 800; line-height: 1.2; min-width: 0; }
-  .arrets { white-space: nowrap; text-align: right; }
-  @media (max-width: 420px) { li { grid-template-columns: 1.6em auto 1fr; } .arrets { grid-column: 3; text-align: left; font-size: 14px; } .premier .arrets { font-size: 16px; } }
-  @media (prefers-reduced-motion: reduce) { li, .point { animation: none; } }
+  /* Afficheur d'arrêt à points lumineux : jaune sur presque noir (contraste 13:1), ne change pas en mode sombre. */
+  .afficheur { margin: 4px 0 14px; padding: 12px 14px 8px; border-radius: 16px; background: #071426; color: var(--jaune); }
+  .tete { margin: 0 0 4px; font-family: var(--points); font-size: 19px; font-weight: 900; color: #fff; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #24364f; animation: allume 0.5s steps(5) var(--retard) both; }
+  @keyframes allume { from { opacity: 0; } }
+  .rang { display: none; }
+  .nom { color: #fff; font-weight: 750; font-size: 17px; line-height: 1.15; min-width: 0; }
+  .premier .nom { font-size: 21px; }
+  .arrets { font-family: var(--points); font-weight: 900; font-size: 23px; white-space: nowrap; text-align: right; }
+  .premier .arrets { font-size: 30px; }
+  @media (max-width: 400px) { .arrets { font-size: 19px; } .premier .arrets { font-size: 24px; } .premier .nom { font-size: 19px; } }
+  @media (prefers-reduced-motion: reduce) { li { animation: none; } }
 </style>

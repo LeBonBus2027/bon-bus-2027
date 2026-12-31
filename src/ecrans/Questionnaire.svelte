@@ -3,7 +3,8 @@
   import { tirerQuestions } from "../lib/tirage";
   import { MIN_REPONSES, type Reponse } from "../lib/calcul";
   import { grandTheme, questions } from "../lib/donnees";
-  import Maison from "../lib/Maison.svelte";
+  import Icone from "../lib/Icone.svelte";
+  import Rue from "../lib/Rue.svelte";
   import PlusLoin, { type Explication } from "../lib/PlusLoin.svelte";
 
   let { reponses = $bindable(), ordre = $bindable(), format = $bindable(), debut = 0, onFini }: {
@@ -56,20 +57,20 @@
   }
 </script>
 
+<div class="chantier" class:grand={!format || !courante}>
+  <div class="scene"><Rue progression={!format ? 0 : courante ? progression : 1} anime proche={!!courante} bus={!courante && format ? "inconnu" : null} /></div>
+  <div class="texte">
 {#if !format}
   <h1 tabindex="-1">Maintenant, tes idées</h1>
-  <p>On va construire ta maison : chaque réponse en pose une brique. Ensuite, on verra quel bus s'arrête le plus près.</p>
+  <p class="chapo">On va construire ta maison : chaque réponse en pose une brique. Ensuite, on verra quel bus s'arrête le plus près.</p>
   <div class="formats">
-    <button class="boite" onclick={() => lancer(20)}><strong>Version rapide</strong><span>20 questions tirées au hasard parmi 100 · 2 à 3 minutes</span></button>
-    <button class="boite" onclick={() => lancer(100)}><strong>Version complète</strong><span>100 questions · 10 minutes, plus précis</span></button>
+    <button onclick={() => lancer(20)}><strong>Version rapide</strong><span>20 questions tirées au hasard parmi 100 · 2 à 3 minutes</span></button>
+    <button onclick={() => lancer(100)}><strong>Version complète</strong><span>100 questions · 10 minutes, plus précis</span></button>
   </div>
   <p class="discret petit">Les questions et les positions des candidats viennent de <a href="https://monvote2027.fr/donnees" target="_blank" rel="noopener noreferrer">MonVote2027</a>.</p>
 {:else if courante}
-  <div class="entete">
-    <p class="etiquette-signal discret" aria-live="polite">Question {index + 1} sur {ordre.length} · {grandTheme(courante)}</p>
-    <svg class="maison" viewBox="0 0 60 56" aria-hidden="true" fill="currentColor"><Maison {progression} /></svg>
-  </div>
   <div class="barre" aria-hidden="true"><div style:transform="scaleX({progression})"></div></div>
+  <p class="compteur" aria-live="polite">Question {index + 1} sur {ordre.length} · <span class="discret">{grandTheme(courante)}</span></p>
 
   <h1 tabindex="-1" bind:this={titre} class="question">{courante.texte}</h1>
   {#if explications?.[courante.id]}
@@ -83,37 +84,57 @@
       <button class:actif={reponses[courante.id] === c.valeur} aria-pressed={reponses[courante.id] === c.valeur} onclick={() => repondre(c.valeur)}>{c.libelle}</button>
     {/each}
   </div>
-  <p class="rangee">
-    <button class="discret" onclick={() => repondre(null)}>Passer</button>
-    {#if index > 0}<button class="discret" onclick={() => (index -= 1)}>Précédente</button>{/if}
+  <p class="rangee navigation">
+    {#if index > 0}<button class="discret" onclick={() => (index -= 1)}><Icone nom="retour" /> Précédente</button>{/if}
+    <button class="discret passer" onclick={() => repondre(null)}>Passer</button>
   </p>
 {:else}
   <h1 tabindex="-1">Ta maison est construite</h1>
   {#if nbReponses < MIN_REPONSES}
-    <p>Tu as répondu à {nbReponses} question{nbReponses > 1 ? "s" : ""}. Il en faut au moins {MIN_REPONSES} pour que les bus sachent où aller.</p>
+    <p class="chapo">Tu as répondu à {nbReponses} question{nbReponses > 1 ? "s" : ""}. Il en faut au moins {MIN_REPONSES} pour que les bus sachent où aller.</p>
     <p><button class="principal" onclick={revoirPassees}>Revoir les questions passées</button></p>
   {:else}
-    <p>{nbReponses} réponses sur {ordre.length}. Tous les bus attendent à la gare. On regarde lequel te rapproche le plus de chez toi ?</p>
+    <p class="chapo">{nbReponses} réponses sur {ordre.length}. Tous les bus attendent à la gare. On regarde lequel te rapproche le plus de chez toi&nbsp;?</p>
     <p class="rangee">
       <button class="principal" onclick={onFini}>Faire partir les bus</button>
       <button class="discret" onclick={() => (index = ordre.length - 1)}>Revenir aux questions</button>
     </p>
   {/if}
 {/if}
+  </div>
+</div>
 
 <style>
-  .formats { display: grid; gap: 10px; margin: 16px 0; }
-  .formats button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border-radius: var(--rayon); gap: 2px; }
-  .formats span { color: var(--discret); font-size: 16px; }
-  .entete { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-  .maison { width: 60px; height: 56px; flex: none; }
-  .barre { height: 6px; background: var(--trait); border-radius: 3px; overflow: hidden; margin: 6px 0 4px; }
-  .barre div { height: 100%; background: var(--accent); transform-origin: left; transition: transform 0.3s; }
+  /* Le chantier : ta maison grandit à chaque réponse, au-dessus des questions (téléphone) ou à côté (grand écran). */
+  .scene { position: relative; overflow: hidden; margin: -20px -16px 0; height: clamp(112px, 19svh, 190px); }
+  .grand .scene { height: clamp(220px, 40svh, 380px); }
+  .chapo { font-size: 19px; line-height: 1.4; }
+  .compteur { font-weight: 750; margin: 12px 0 0; font-size: 16.5px; line-height: 1.3; }
+  .barre { height: 7px; margin: 0 -16px; background: var(--trait); overflow: hidden; }
+  .barre div { height: 100%; background: var(--jaune); transform-origin: left; transition: transform 0.4s var(--sortie); }
+  .grand h1 { margin-top: 22px; }
+
+  .formats { display: grid; gap: 12px; margin: 18px 0; }
+  .formats button { display: grid; gap: 2px; text-align: left; border-radius: 16px; padding: 16px 20px; border-color: transparent; box-shadow: var(--ombre); }
+  .formats strong { font-family: var(--titre); font-size: 30px; font-weight: 850; line-height: 1; }
+  .formats span { color: var(--discret); font-size: 16px; font-weight: 550; line-height: 1.35; }
+
   /* La question reste visible en haut de l'écran pendant qu'on lit « De quoi parle-t-on ? » et les réponses. */
-  .question { font-size: clamp(22px, 5vw, 28px); position: sticky; top: 0; z-index: 2; margin-inline: -16px; padding: 10px 16px; background: var(--fond); box-shadow: 0 8px 8px -8px rgb(11 31 58 / 0.25); }
-  .attente { height: 64px; margin: 6px 0 14px; border-radius: calc(var(--rayon) * 1.5); background: var(--carte); }
-  .choix { display: grid; gap: 8px; margin: 16px 0 12px; }
-  .choix button { border-radius: var(--rayon); text-align: left; }
+  .question { font-family: var(--texte); font-size: clamp(22px, 5.6vw, 28px); font-weight: 800; line-height: 1.2; letter-spacing: 0; position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 8px 16px 12px; background: var(--fond); }
+  .attente { height: 60px; margin: 6px 0 14px; border-radius: 14px; background: var(--carte); }
+  .choix { display: grid; gap: 8px; margin: 14px 0 8px; }
+  .choix button { text-align: left; min-height: 54px; padding-inline: 20px; font-size: 18.5px; border-color: transparent; box-shadow: 0 1px 2px rgb(11 31 58 / 0.12); }
   .choix button.actif { background: var(--encre); color: var(--fond); }
-  .formats button { border: 2px solid var(--contour); }
+  .navigation { justify-content: space-between; }
+  .navigation button { display: inline-flex; align-items: center; gap: 8px; }
+  .passer { margin-left: auto; }
+
+  @media (min-width: 860px) {
+    .chantier { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+    .scene, .grand .scene { order: 2; margin: 0; height: min(74svh, 640px); border-radius: 22px; position: sticky; top: 20px; }
+    .grand .texte { align-self: center; }
+    .barre { margin: 0; border-radius: 4px; }
+    .question { font-size: 32px; margin-inline: -8px; padding-inline: 8px; }
+    .choix { margin-top: 18px; }
+  }
 </style>

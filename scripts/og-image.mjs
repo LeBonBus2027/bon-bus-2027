@@ -1,38 +1,38 @@
 #!/usr/bin/env node
 /**
- * Image d'aperçu des liens partagés (Open Graph, 1200 × 630) : générique, sans aucun résultat personnel.
- * Style « Signalétique transport », bus de maquette/directions.html, photographiée par Chromium (Playwright).
+ * Image d'aperçu des liens partagés (Open Graph, 1200 × 630) : la rue de l'accueil, sans aucun résultat personnel.
+ * Le site est photographié par Chromium (Playwright), boutons retirés, titre agrandi.
  *   node scripts/og-image.mjs   →  public/og.png
  */
 import { chromium } from "@playwright/test";
+import { createServer } from "vite";
 import { fileURLToPath } from "node:url";
 
-const maquette = new URL("../maquette/directions.html", import.meta.url).href;
 const sortie = fileURLToPath(new URL("../public/og.png", import.meta.url));
-
+const site = await createServer({ server: { port: 5198 }, logLevel: "error" });
+await site.listen();
 const navigateur = await chromium.launch();
-const page = await navigateur.newPage({ viewport: { width: 1200, height: 630 } });
-await page.goto(maquette);
-await page.evaluate(() => {
-  const svg = k => `<svg viewBox="-20 -6 230 110" width="300" height="143">${window.busMetro(k)}</svg>`;
-  document.body.innerHTML = `
-    <div style="width:1200px;height:630px;box-sizing:border-box;background:#fff;font-family:system-ui,sans-serif;color:#0b1f3a;display:flex;flex-direction:column">
-      <div style="background:#0b1f3a;color:#fff;border-bottom:10px solid #ffcd00;padding:36px 64px 34px">
-        <div style="display:flex;align-items:center;gap:14px;font-weight:900;font-size:34px;letter-spacing:-.01em">
-          <svg viewBox="-20 -6 230 110" width="76" height="36">${window.busMetro("adore")}</svg><span>LeBonBus<span style="color:#ffcd00">2027</span></span></div>
-        <div style="font-size:74px;font-weight:900;line-height:1.05;margin-top:14px">Quel bus te ramène chez toi&nbsp;?</div>
-      </div>
-      <div style="display:flex;justify-content:space-around;align-items:flex-end;padding:34px 40px 0">${svg("adore")}${svg("bof")}${svg("jamais")}</div>
-      <div style="margin:22px 64px 0;font-size:30px;font-weight:800;line-height:1.45">
-        <span style="background:linear-gradient(transparent 58%,#ffcd00 58%)">Aucun bus ne te dépose pile devant ta porte.</span><br>
-        <span style="background:linear-gradient(transparent 58%,#ffcd00 58%)">Lequel te rapproche le plus&nbsp;?</span>
-      </div>
-      <!-- Bas de l'image : l'adresse et le hashtag, pour retrouver le site et suivre ce qui s'en dit sur les réseaux. -->
-      <div style="margin-top:auto;background:#0b1f3a;color:#fff;padding:16px 64px;display:flex;justify-content:space-between;align-items:center;font-size:28px;font-weight:800">
-        <span>lebonbus2027.fr</span><span style="color:#ffcd00">#LeBonBus2027</span>
-      </div>
-    </div>`;
+const page = await navigateur.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: "light", reducedMotion: "reduce" });
+await page.goto(site.resolvedUrls.local[0]);
+await page.evaluate(async () => {
+  const q = s => document.querySelector(s), hero = q(".hero");
+  for (const e of [q("header"), q(".hero .nuages"), q(".haut"), q(".chapo"), q(".actions")]) e.style.display = "none";
+  Object.assign(hero.style, { position: "fixed", inset: "0", margin: "0", height: "630px", zIndex: "9" });
+  hero.querySelector(".rue").style.setProperty("--h", "455px");
+  Object.assign(q("h1").style, { fontSize: "126px", margin: "22px 0 0 40px" });
+  Object.assign(q(".titre").style, { maxWidth: "none", margin: "0" });
+  // Bas de l'image : l'adresse et le hashtag, pour retrouver le site.
+  const bas = document.createElement("div");
+  Object.assign(bas.style, { position: "absolute", inset: "auto 0 0", height: "64px", padding: "0 56px", display: "flex", justifyContent: "space-between", alignItems: "center",
+    background: "#0b1f3a", color: "#fff", font: "800 32px var(--texte)" });
+  const adresse = document.createElement("span"), mot = document.createElement("span");
+  adresse.textContent = "lebonbus2027.fr"; mot.textContent = "#LeBonBus2027"; mot.style.color = "#ffcd00";
+  bas.append(adresse, mot); hero.append(bas);
+  hero.querySelector(".rue").style.bottom = "64px";
+  await document.fonts.ready;
 });
+await page.waitForTimeout(500);
 await page.screenshot({ path: sortie });
 await navigateur.close();
+await site.close();
 console.log(`Image écrite : ${sortie}`);

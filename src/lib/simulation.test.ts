@@ -135,7 +135,7 @@ describe(`partage (${N} parcours)`, () => {
         const ticket = lignesTicket(r, p.bacs, avecNoms);
         expect(ticket.length, ctx).toBe(r.decu ? 2 : 1);
         expect(ticket.at(-1)!.arrets, ctx).toBe(r.meilleur.trajet.arrets);
-        if (r.decu) expect(ticket[0], ctx).toMatchObject({ titre: "MON COUP DE CŒUR", arrets: r.decu.trajet.arrets });
+        if (r.decu) expect(ticket[0], ctx).toMatchObject({ titre: "Mon coup de cœur", arrets: r.decu.trajet.arrets });
         for (const l of ticket) {
           expect(l.nom === undefined, ctx).toBe(!avecNoms);
           expect(l.effet, ctx).toBe(effet(l.avant, l.apres as Peinture));

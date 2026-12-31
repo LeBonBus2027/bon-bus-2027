@@ -4,7 +4,7 @@
   import { tirageCrypto } from "../lib/aleatoire";
   import { animer, mouvementReduit } from "../lib/animation";
   import { classer, R0, trajet, type Reponse } from "../lib/calcul";
-  import { cadrer, entre, zoomer, type Vue } from "../lib/camera";
+  import { ajuster, cadrer, entre, zoomer, type Vue } from "../lib/camera";
   import { candidats, grandTheme, positions, questions } from "../lib/donnees";
   import { etiquettesPour } from "../lib/etiquettesCarte";
   import type { Niveau } from "../lib/niveaux";
@@ -12,7 +12,7 @@
   import { questionsPourAffiner } from "../lib/affiner";
   import { melanger } from "../lib/aleatoire";
   import { rejeu, reveler } from "../lib/revelation";
-  import { aPied, GARE, HAUTEUR, LARGEUR, lignes, MAISON, positionBus, px } from "../lib/ville";
+  import { aPied, GARE, lignes, MAISON, positionBus, px } from "../lib/ville";
   import Diaporama from "./Diaporama.svelte";
   import Explication from "./Explication.svelte";
   import Priorites from "./Priorites.svelte";
@@ -30,9 +30,11 @@
 
   // Sur mobile, cadre en portrait qui suit les bus ; sur grand écran, toute la ville d'un coup d'œil.
   const PORTRAIT = matchMedia("(max-width: 600px)").matches;
-  const RATIO = PORTRAIT ? 0.8 : LARGEUR / HAUTEUR;
-  const MIN_ZOOM = PORTRAIT ? 380 : 600;
-  const MIN_SUIVI = PORTRAIT ? 440 : 560;
+  let taille = $state({ l: 0, h: 0 });
+  const ratio = $derived(taille.l && taille.h ? taille.l / taille.h : PORTRAIT ? 0.9 : 1.7);
+  const MIN_ZOOM = PORTRAIT ? 380 : 620;
+  const MIN_SUIVI = PORTRAIT ? 440 : 620;
+  const TAILLE_BUS = PORTRAIT ? 0.5 : 0.46;
   const LIGNES = lignes(candidats.map(c => c.id));   // toujours les 21 : chaque candidat garde sa ligne
   const parId = new Map(questions.map(q => [q.id, q]));
 
@@ -61,12 +63,18 @@
   const horsSelection = $derived(calcul.horsSelection);
   const trajets = $derived(new Map(classement.map(c => [c.candidat.id, c.trajet])));
   const enAvant = $derived(new Set(revelation.focus.map(f => f.candidat.id)));
-  const voies = new Map(mesBus.map((c, i) => [c.id, ((i % 5) - 2) * 3]));
+  const voies = new Map(mesBus.map((c, i) => [c.id, ((i % 5) - 2) * 3.4]));
   const ligneDe = (id: string) => LIGNES[id]!;
   const voie = (id: string) => voies.get(id)!;
 
   let distances = $state<Record<string, number>>(Object.fromEntries(mesBus.map(c => [c.id, R0])));
-  let vue = $state<Vue>(PORTRAIT ? cadrer([px(MAISON)[0], px(GARE)[0]], [px(MAISON)[1], px(GARE)[1]], 70, MIN_SUIVI, RATIO) : [0, 0, LARGEUR, HAUTEUR]);
+  let vue = $state<Vue>(cadrer([px(MAISON)[0] + 110, px(GARE)[0]], [px(MAISON)[1], px(GARE)[1]], 70, MIN_SUIVI, PORTRAIT ? 0.8 : 1.7));
+  // Unités du plan par pixel d'écran. Pendant un recadrage, on garde celle de l'arrivée : les pastilles ne sautent pas.
+  let visee = $state<Vue | null>(null);
+  let enRoute = $state(false);
+  const unite = $derived((enRoute && visee ? visee : ajuster(vue, taille.l, taille.h))[2] / (taille.l || 1000));
+  /** Le dernier cadrage automatique, tant qu'on n'a pas zoomé : les pastilles y tiennent toutes. */
+  const cadre = $derived(visee && Math.abs(visee[2] / (taille.l || 1000) / unite - 1) < 0.01 ? visee : null);
   // diapo : révélation pas à pas dans la fenêtre de la carte ; fin : carte libre et page récap.
   let phase = $state<"pret" | "route" | "diapo" | "fin">("pret");
   const arrive = $derived(phase === "diapo" || phase === "fin");
@@ -84,6 +92,7 @@
   const bus = $derived(mesBus.map(c => ({
     id: c.id, niveau: gratte ? revelation.peinture[c.id] ?? "bof" : bacs[c.id] ?? "inconnu", ligne: ligneDe(c.id), d: distances[c.id]!,
     voie: voie(c.id), attenue: arrive && !enAvant.has(c.id),
+    effet: !gratte || phase === "route" ? undefined : c.id === revelation.meilleur.candidat.id ? "brille" as const : revelation.peinture[c.id] === "jamais" ? "panne" as const : undefined,
   })));
 
   // À l'arrivée : étiquettes et trajet à pied pour les bus mis en avant, plus celui que tu as touché.
@@ -91,7 +100,7 @@
   const pietons = $derived<Pieton[]>(montres.map(c => ({
     id: c.candidat.id, points: aPied(ligneDe(c.candidat.id), c.trajet.distance), accent: c === revelation.meilleur,
   })));
-  const etiquettes = $derived(etiquettesPour(montres, ligneDe, voie, revelation.meilleur.candidat.id));
+  const etiquettes = $derived(etiquettesPour(montres, ligneDe, voie, revelation.meilleur.candidat.id, unite, PORTRAIT, cadre));
 
   /** Déplace tous les bus vers des distances cibles, en douceur. */
   async function deplacer(cible: (id: string) => number, ms: number, chaqueImage?: () => void) {
@@ -108,7 +117,7 @@
     for (const p of r.passages) {
       if (passer) break;
       statut = p.libelle;
-      await deplacer(id => trajets.get(id)!.etapes[p.index] ?? R0, duree, PORTRAIT ? () => suivre() : undefined);
+      await deplacer(id => trajets.get(id)!.etapes[p.index] ?? R0, duree, () => suivre());
     }
     for (const c of mesBus) distances[c.id] = trajets.get(c.id)!.distance;
     passer = false;
@@ -149,20 +158,22 @@
 
   /** Caméra : cadre la maison, la gare et tous les bus, en suivant doucement leur progression. */
   function suivre(lissage = 0.12) {
-    const pts = [px(MAISON), px(GARE), ...mesBus.map(c => {
+    const pts = [[px(MAISON)[0] + 110, px(MAISON)[1]] as [number, number], px(GARE), ...mesBus.map(c => {
       const p = positionBus(ligneDe(c.id), distances[c.id]!, 0);
       return [p.x, p.y] as [number, number];
     })];
-    vue = entre(vue, cadrer(pts.map(p => p[0]), pts.map(p => p[1]), 70, MIN_SUIVI, RATIO), lissage);
+    vue = entre(vue, cadrer(pts.map(p => p[0]), pts.map(p => p[1]), 70, MIN_SUIVI, ratio), lissage);
   }
 
-  /** Recadre sur ta maison et les bus étiquetés. */
+  /** Recadre sur ta maison et les bus mis en avant ; les pastilles se rangent dans ce cadre. */
   async function recentrer() {
-    const [mx, my] = px(MAISON);
-    const xs = [mx - 70, mx + 70, ...etiquettes.flatMap(e => [e.x - e.largeur / 2, e.x + e.largeur / 2, e.cible.x - 34, e.cible.x + 34])];
-    const ys = [my - 70, my + 40, ...etiquettes.flatMap(e => [e.y - 20, e.y + 20, e.cible.y - 24, e.cible.y + 24])];
-    const de = [...vue] as Vue, vers = cadrer(xs, ys, 30, MIN_ZOOM, RATIO);
+    const [mx, my] = px(MAISON), de = ajuster(vue, taille.l, taille.h);
+    const pts = montres.map(c => positionBus(ligneDe(c.candidat.id), c.trajet.distance, 0));
+    const vers = ajuster(cadrer([mx - 40, mx + 120, ...pts.flatMap(p => [p.x - 60, p.x + 60])], [my - 110, my + 60, ...pts.flatMap(p => [p.y - 90, p.y + 90])], 20, MIN_ZOOM, ratio), taille.l, taille.h);
+    visee = vers;
+    enRoute = true;
     await animer(900, t => { vue = entre(de, vers, t); }, arreter);
+    enRoute = false;
   }
 
   /** Après un changement de priorités : les bus glissent vers leurs nouvelles positions. */
@@ -203,30 +214,45 @@
 
   const choisi = $derived(selectionne ? classement.find(c => c.candidat.id === selectionne) : undefined);
 
+  // Le diaporama change la taille de la carte d'une étape à l'autre : on recadre.
+  $effect(() => {
+    const { l, h } = taille;
+    if (enRoute) return;
+    untrack(() => {
+      if (!l || !visee || Math.abs(l / h - visee[2] / visee[3]) < 0.02) return;
+      recentrer();
+    });
+  });
+
   onMount(() => {
     const minuteur = setTimeout(partir, 600);
     return () => { passer = true; clearTimeout(minuteur); };
   });
 </script>
 
-<h1 tabindex="-1">{arrive ? "Terminus !" : "Le grand départ"}</h1>
-<div class="boite carte">
-  <Carte {bus} bind:vue ratio={RATIO} {pietons} {etiquettes} interactive={phase === "fin"} {selectionne} onChoisir={choisir} />
-  {#if phase === "fin"}
-    <div class="commandes">
-      <button onclick={() => (vue = zoomer(vue, 0.7, RATIO))} aria-label="Zoomer">+</button>
-      <button onclick={() => (vue = zoomer(vue, 1.4, RATIO))} aria-label="Dézoomer">−</button>
-      <button onclick={recentrer} aria-label="Recentrer sur chez toi">⌂</button>
-    </div>
-  {/if}
+<h1 tabindex="-1">{arrive ? "Terminus !" : "Le grand départ"}</h1>
+<div class="carte" class:diapo={phase === "diapo"} class:fin={phase === "fin"}>
+  <div class="plan">
+    <Carte {bus} bind:vue bind:taille {pietons} {etiquettes} {unite} interactive={phase === "fin"} {selectionne} onChoisir={choisir} tailleBus={TAILLE_BUS} repere={PORTRAIT ? 0.7 : 0.85} />
+    {#if phase === "fin"}
+      <div class="commandes">
+        <button onclick={() => (vue = zoomer(ajuster(vue, taille.l, taille.h), 0.7, ratio))} aria-label="Zoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+        <button onclick={() => (vue = zoomer(ajuster(vue, taille.l, taille.h), 1.4, ratio))} aria-label="Dézoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+        <button onclick={recentrer} aria-label="Recentrer sur chez toi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z" /></svg></button>
+      </div>
+    {/if}
+    {#if phase === "pret" || phase === "route"}
+      <div class="annonce">
+        <span aria-live="polite">{statut}</span>
+        {#if phase === "route"}<button onclick={() => (passer = true)}>Passer l'animation</button>{/if}
+      </div>
+    {/if}
+  </div>
   {#if phase === "diapo"}
     <Diaporama {revelation} {bacs} {gratte} onGratter={gratter} onFin={terminer} />
   {/if}
 </div>
-<p class="rangee statut">
-  <span aria-live="polite">{statut}</span>
-  {#if phase === "route"}<button class="discret" onclick={() => (passer = true)}>Passer l'animation</button>{/if}
-</p>
+{#if phase === "fin"}<p class="statut discret" aria-live="polite">{statut}</p>{/if}
 {#if phase === "fin"}
   <!-- Juste sous la carte : le rétroviseur rejoue le trajet sur la carte elle-même. -->
   <details class="outil">
@@ -255,12 +281,28 @@
 {/if}
 
 <style>
-  .carte { padding: 0; overflow: hidden; position: relative; }
-  .commandes { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
-  .commandes button { width: 48px; min-height: 48px; padding: 0; font-size: 22px; line-height: 1; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
-  .statut { justify-content: space-between; color: var(--discret); margin-top: 8px; min-height: 48px; }
+  /* La ville prend toute la largeur ; à l'arrivée, le diaporama s'ouvre à côté (grand écran) ou dessous (téléphone). */
+  h1 { font-size: clamp(32px, 6vw, 46px); margin: 0 0 10px; }
+  .carte { position: relative; overflow: hidden; border-radius: 20px; background: var(--carte); box-shadow: var(--ombre); scroll-margin-top: 8px; }
+  .plan { position: relative; height: min(68svh, 640px); min-height: 380px; }
+  .commandes { position: absolute; right: 12px; top: 12px; display: grid; gap: 6px; }
+  .commandes button { width: 48px; min-height: 48px; padding: 0; display: grid; place-items: center; background: #fff; border-color: #fff; color: var(--marque); box-shadow: 0 2px 8px rgb(11 31 58 / 0.25); }
+  .commandes svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  /* L'annonce de bord : la question qui fait bouger les bus. */
+  .annonce { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 8px 8px 18px; border-radius: 14px; background: #071426; color: #fff; font-weight: 700; line-height: 1.3; }
+  .annonce button { flex: none; background: transparent; color: var(--jaune); border-color: #3a4d6b; font-size: 16px; padding-inline: 14px; }
+  .statut { margin: 10px 0 16px; }
+  @media (max-width: 859px) {
+    .carte { margin-inline: -16px; border-radius: 0; }
+    .plan { height: 62svh; min-height: 340px; }
+    .carte.diapo .plan { height: 40svh; min-height: 250px; }
+  }
+  @media (min-width: 860px) {
+    .carte.diapo { display: grid; grid-template-columns: minmax(0, 1fr) 480px; }
+    .carte.diapo .plan { height: auto; min-height: min(76svh, 660px); }
+  }
   /* Outils repliés de la page récap : ils ne s'ouvrent que si on en a envie. */
-  .outil { border: 2px solid var(--trait); border-radius: var(--rayon); margin: 0 0 10px; background: var(--carte); }
-  .outil summary { min-height: 48px; padding: 12px 14px; font-weight: 700; }
+  .outil { border-radius: var(--rayon); margin: 0 0 10px; background: var(--carte); }
+  .outil summary { min-height: 56px; padding: 15px 18px; font-weight: 700; }
   .outil :global(.boite) { margin: 0; padding-top: 4px; }
 </style>

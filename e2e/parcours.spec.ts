@@ -70,6 +70,34 @@ test.describe("parcours complet", () => {
   });
 });
 
+test("la peinture se gratte vraiment : frotter la carte révèle les bus", async ({ page }) => {
+  const problemes = surveiller(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "C'est parti" }).click();
+  await classerTout(page);
+  await page.getByRole("button", { name: /place aux questions/ }).click();
+  await page.getByRole("button", { name: /Version rapide/ }).click();
+  await repondreTout(page, 20);
+  await page.getByRole("button", { name: "Faire partir les bus" }).click();
+  const carte = page.locator(".a-gratter canvas").first();
+  await carte.evaluate(e => e.scrollIntoView({ block: "center" }));
+  const c = (await carte.boundingBox())!;
+  // Un petit coup ne suffit pas…
+  await page.mouse.move(c.x + 5, c.y + c.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(c.x + 30, c.y + c.height / 2);
+  await expect(page.getByRole("heading", { name: "Tout le monde descend" })).toBeVisible();
+  // … il faut frotter une bonne partie de la carte.
+  for (const y of [0.2, 0.45, 0.7, 0.9]) {
+    await page.mouse.move(c.x + c.width - 5, c.y + c.height * y, { steps: 8 });
+    await page.mouse.move(c.x + 5, c.y + c.height * y, { steps: 8 });
+  }
+  await page.mouse.up();
+  await expect(page.getByRole("heading", { name: "On a gratté la peinture" })).toBeFocused();
+  expect(problemes).toEqual([]);
+});
+
 test("un candidat se modifie depuis la gare routière", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "C'est parti" }).click();
@@ -114,7 +142,7 @@ test("les pages annexes s'ouvrent et rendent la main au parcours", async ({ page
     await page.getByRole("link", { name: lien, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: titre })).toBeVisible();
     await auditAccessibilite(page, titre);
-    await page.getByRole("link", { name: "← Revenir au site" }).click();
+    await page.getByRole("link", { name: "Revenir au site" }).click();
     await expect(page.getByText(`Candidat 2 sur ${NB_RETENUS}`)).toBeVisible();
   }
   expect(problemes).toEqual([]);
@@ -196,7 +224,7 @@ test.describe("mode sombre", () => {
     // même avec colorScheme réglé sur le navigateur de test. Le CSS est standard ; Chrome, Safari et mobile le vérifient.
     test.skip(browserName === "firefox", "émulation du mode sombre non fiable sous Firefox dans Playwright");
     await page.goto("/");
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(14, 23, 38)");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(12, 23, 41)");
     await auditAccessibilite(page, "accueil sombre");
     await page.getByRole("button", { name: "C'est parti" }).click();
     await auditAccessibilite(page, "classement sombre");
@@ -218,20 +246,20 @@ test("le bouton de l'accueil force le mode sombre ou clair", async ({ page }) =>
   await page.goto("/");
   const fond = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   // Le bouton annonce toujours l'autre mode.
-  expect(await fond()).toBe("rgb(255, 255, 255)");
+  expect(await fond()).toBe("rgb(237, 244, 249)");
   await page.getByRole("button", { name: "Mode sombre" }).click();
   await expect(page.getByRole("button", { name: "Mode clair" })).toBeVisible();
-  expect(await fond()).toBe("rgb(14, 23, 38)");
+  expect(await fond()).toBe("rgb(12, 23, 41)");
   await auditAccessibilite(page, "accueil sombre forcé");
   // Le choix tient pour tout le parcours…
   await page.getByRole("button", { name: "C'est parti" }).click();
-  expect(await fond()).toBe("rgb(14, 23, 38)");
+  expect(await fond()).toBe("rgb(12, 23, 41)");
   // … et l'emporte sur le réglage du système dans les deux sens.
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await page.getByRole("button", { name: "Mode clair" }).click();
   await expect(page.getByRole("button", { name: "Mode sombre" })).toBeVisible();
-  expect(await fond()).toBe("rgb(255, 255, 255)");
+  expect(await fond()).toBe("rgb(237, 244, 249)");
 });
 
 test("le ticket de bus à partager s'affiche en aperçu, avec ou sans noms", async ({ page }) => {
@@ -264,6 +292,9 @@ test("mode duo : deux trajets sur le même téléphone, puis « Ensemble »", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("button", { name: "À deux" }).click();
+  // Le formulaire s'ouvre sous l'illustration : l'écran y descend tout seul.
+  await expect(page.getByLabel("Premier prénom")).toBeFocused();
+  await expect(page.getByLabel("Premier prénom")).toBeInViewport();
   await page.getByLabel("Premier prénom").fill("Léa");
   await page.getByLabel("Second prénom").fill("Papa");
   await page.getByRole("button", { name: "Commencer à deux" }).click();
@@ -518,7 +549,9 @@ test.describe("bande-annonce de l'accueil", () => {
     await expect(ecran.locator(".scene")).toHaveAttribute("aria-hidden", "true");
     await expect(page.getByRole("button", { name: "C'est parti" })).toBeVisible();
 
-    // Elle avance toute seule…
+    // Elle démarre dès qu'elle est à l'écran, puis avance toute seule…
+    await ecran.scrollIntoViewIfNeeded();
+    await ecran.evaluate(e => e.scrollIntoView({ block: "center" }));
     await expect.poll(async () => Number(await ecran.getAttribute("data-temps"))).toBeGreaterThan(10);
     await auditAccessibilite(page, "bande-annonce");
 

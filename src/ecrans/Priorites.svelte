@@ -14,7 +14,7 @@
 </script>
 
 <div class="priorites boite">
-  <h2 class="etiquette-signal" id="titre-priorites">Ce qui compte pour toi</h2>
+  <h2 id="titre-priorites">Ce qui compte pour toi</h2>
   <p>Choisis jusqu'à {max} sujets qui comptent double. Les bus bougent en direct.</p>
   <div class="themes" role="group" aria-labelledby="titre-priorites">
     {#each themes as t (t)}
@@ -29,10 +29,10 @@
 
 <style>
   .priorites { margin: 4px 0 12px; }
-  h2 { margin: 0 0 4px; }
+  h2 { margin: 0 0 6px; font-size: 26px; }
   p { margin: 0 0 8px; }
-  .themes { display: flex; flex-wrap: wrap; gap: 6px; }
-  .themes button { min-height: 44px; padding: 6px 12px; font-size: 15px; border-radius: 999px; }
+  .themes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .themes button { min-height: 44px; padding: 6px 12px; font-size: 16px; }
   .themes button.actif { background: var(--jaune); border-color: var(--jaune); color: var(--marque); }
   .lien { min-height: 32px; padding: 0; border: none; background: none; color: var(--lien); text-decoration: underline; font-weight: 600; font-size: inherit; }
 </style>

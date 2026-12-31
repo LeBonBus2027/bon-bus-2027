@@ -1,6 +1,7 @@
 <script lang="ts">
   import Bus from "../lib/Bus.svelte";
   import BusAnime from "../lib/BusAnime.svelte";
+  import Icone from "../lib/Icone.svelte";
   import Photo from "../lib/Photo.svelte";
   import type { Classe } from "../lib/calcul";
   import type { Candidat } from "../lib/donnees";
@@ -29,7 +30,7 @@
 
 <section class="avant-apres" class:compact aria-labelledby={titre ? "titre-avant-apres" : undefined}>
   {#if titre}<h2 id="titre-avant-apres">On a gratté la peinture</h2>{/if}
-  {#if compact}<p class="legende etiquette-signal" aria-hidden="true">Tu voyais → pour toi</p>{/if}
+  {#if compact}<p class="legende" aria-hidden="true">À gauche, ce que tu voyais. À droite, ce qu'il vaut pour toi.</p>{/if}
   <ul>
     {#each focus as f, i (f.candidat.id)}
       {@const avant = bacs[f.candidat.id] ?? "inconnu"}
@@ -45,7 +46,7 @@
               <svg viewBox="-34 -8 240 112" aria-hidden="true"><Bus niveau={avant} /></svg>
               {#if !compact}<span class="etiquette-signal">Tu voyais</span>{/if}
             </span>
-            <span class="fleche" aria-hidden="true">{juste ? "=" : "→"}</span>
+            <span class="fleche" aria-hidden="true"><Icone nom={juste ? "egal" : "fleche"} taille={compact ? 20 : 26} /></span>
             <span class="etat apres">
               <BusAnime niveau={apres} effet={e} retard={i * 0.15 + 0.3} />
               <span class="etiquette-signal">{compact ? arrets(f.trajet.arrets) : `Pour toi · ${arrets(f.trajet.arrets)}`}</span>
@@ -71,41 +72,38 @@
 <style>
   .avant-apres h2 { margin-top: 20px; }
   ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  li { animation: entree 0.5s ease-out both; animation-delay: var(--retard); }
-  @keyframes entree { from { opacity: 0; transform: translateY(8px); } }
-  .carte-bus { width: 100%; display: grid; gap: 6px; text-align: left; background: var(--panneau); color: var(--marque); border: 2px solid var(--contour); border-radius: var(--rayon); padding: 10px 12px; }
-  .qui { display: flex; align-items: center; gap: 10px; }
+  li { animation: entree 0.4s var(--sortie) both; animation-delay: var(--retard); }
+  @keyframes entree { from { opacity: 0; transform: translateY(10px); } }
+  .carte-bus { width: 100%; height: 100%; display: grid; align-content: space-between; gap: 6px; text-align: left; background: var(--creux); color: var(--encre); border: 0; border-radius: 14px; padding: 12px; }
+  .qui { display: flex; align-items: center; gap: 10px; line-height: 1.15; }
   .bus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
   .etat { display: grid; justify-items: center; gap: 2px; }
   .etat svg { width: 100%; max-width: 130px; height: auto; }
-  .etat .etiquette-signal { font-size: 11.5px; color: #4a5b72; text-align: center; }
-  .fleche { font-size: 26px; font-weight: 900; }
+  .etat .etiquette-signal { font-size: 14.5px; text-align: center; line-height: 1.2; }
+  .fleche { color: var(--discret); }
   .apres :global(.anime) { max-width: 130px; }
-  /* Diaporama : deux cartes par ligne pour tenir dans la fenêtre de la carte. */
-  .compact ul { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
-  .compact .carte-bus { padding: 6px 8px; gap: 2px; border-color: var(--trait); }
-  .compact .qui { gap: 6px; font-size: 15px; line-height: 1.2; }
-  .compact .fleche { font-size: 18px; }
-  /* Compact : petit bus de départ, grand bus d'arrivée pour que l'effet se voie. */
-  .compact .bus { grid-template-columns: 40px auto 1fr; }
-  .compact .etat svg { max-width: 40px; }
-  .compact .apres :global(.anime) { max-width: 92px; }
-  .legende { margin: 0 0 6px; color: var(--discret); }
+  /* Diaporama : deux cartes par ligne ; petit bus de départ, grand bus d'arrivée pour que l'effet se voie. */
+  .compact ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .compact .carte-bus { padding: 8px 10px; }
+  .compact .qui { gap: 8px; font-size: 16px; }
+  .compact .bus { grid-template-columns: 38px auto 1fr; gap: 4px; }
+  .compact .etat > svg { max-width: 38px; }
+  .compact .apres :global(.anime) { max-width: 96px; }
+  .legende { margin: 0 0 10px; color: var(--discret); font-size: 16px; line-height: 1.35; }
 
   /* Grand écart : toute la largeur, bus en grand, bandeau de chantier, et la carte encaisse le choc. */
   .ecart { grid-column: 1 / -1; }
-  .ecart .carte-bus, .compact .ecart .carte-bus { position: relative; overflow: hidden; border: 3px solid var(--contour); padding-top: 20px; }
+  .ecart .carte-bus, .compact .ecart .carte-bus { position: relative; overflow: hidden; padding-top: 22px; }
   .ecart .carte-bus::before { content: ""; position: absolute; inset: 0 0 auto; height: 10px; background: repeating-linear-gradient(-45deg, var(--jaune) 0 12px, var(--marque) 12px 24px); }
-  .ecart .qui, .compact .ecart .qui { font-size: 18px; }
+  .ecart .qui, .compact .ecart .qui { font-size: 20px; }
   .compact .ecart .bus { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.5fr); }
-  .compact .ecart .etat svg { max-width: 110px; }
+  .compact .ecart .etat > svg { max-width: 110px; }
   .compact .ecart .apres :global(.anime) { max-width: 180px; }
-  .ecart .etiquette-signal { font-size: 13px; }
-  li.ecart { animation: entree 0.5s ease-out both, choc 0.45s ease-in-out calc(var(--retard) + 1.4s); }
+  .ecart .etiquette-signal { font-size: 16px; }
+  li.ecart { animation: entree 0.4s var(--sortie) both, choc 0.45s ease-in-out calc(var(--retard) + 1.4s); }
   @keyframes choc { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-5px) rotate(-0.6deg); } 40%, 80% { transform: translateX(5px) rotate(0.6deg); } }
 
   /* Réussite : tu l'avais bien vu. */
-  .reussite .carte-bus, .compact .reussite .carte-bus { border: 3px solid var(--jaune); box-shadow: 0 0 14px rgb(255 205 0 / 0.55); }
-  .reussite .fleche { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--jaune); color: var(--marque); line-height: 1; }
-  @media (prefers-reduced-motion: reduce) { li { animation: none; } }
+  .reussite .carte-bus, .compact .reussite .carte-bus { box-shadow: inset 0 0 0 3px var(--jaune); }
+  @media (prefers-reduced-motion: reduce) { li, li.ecart { animation: none; } }
 </style>

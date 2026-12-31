@@ -3,6 +3,7 @@
   import { NIVEAUX, type Niveau } from "../lib/niveaux";
   import type { Revelation } from "../lib/revelation";
   import { lignesPartage, lignesTicket } from "../lib/partage";
+  import { imageSvg } from "../lib/image";
   import { dessinerTicket } from "../lib/ticket";
 
   let { revelation, bacs, titre = true, vedette = false }: {
@@ -42,21 +43,8 @@
   async function imageBus(niveau: Niveau): Promise<HTMLImageElement | null> {
     const svg = dessins[niveau];
     if (!svg) return null;
-    const copie = svg.cloneNode(true) as SVGSVGElement;
-    copie.querySelectorAll(".bouffee, .mouche").forEach(el => el.remove());   // animées en CSS, absentes de l'image
-    copie.setAttribute("width", "660");
-    copie.setAttribute("height", "308");
-    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copie)], { type: "image/svg+xml" }));
-    try {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      return img;
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    return imageSvg(svg);
   }
-
 
   async function creerImage(): Promise<File> {
     const blob = await dessinerTicket(lignesTicket(revelation, bacs, avecNoms), imageBus, location.host);
@@ -154,43 +142,31 @@
   {#if message}<p role="status">{message}</p>{/if}
   <div class="cache" aria-hidden="true">
     {#each NIVEAUX as n (n.cle)}
-      <svg bind:this={dessins[n.cle]} viewBox="-20 -6 230 110" xmlns="http://www.w3.org/2000/svg"><Bus niveau={n.cle} /></svg>
+      <svg bind:this={dessins[n.cle]} viewBox="-20 -6 230 107" xmlns="http://www.w3.org/2000/svg"><Bus niveau={n.cle} /></svg>
     {/each}
   </div>
 </div>
 
 <style>
   .partage { margin: 16px 0; }
-  /* Dans le diaporama : pas de boîte autour, le ticket un peu plus grand. */
+  /* Dans le diaporama : pas de boîte autour. */
   .nu { margin: 0; padding: 0; background: none; }
-  .nu .apercu { max-width: 260px; }
   h2 { margin-top: 0; }
-  .reseaux { list-style: none; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
-  .reseau {
-    display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 999px;
-    border: 2px solid var(--contour); background: var(--fond); color: var(--encre); text-decoration: none; font-size: 16px; font-weight: 700;
-  }
-  label { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
-  input { width: 22px; height: 22px; }
+  .reseaux { list-style: none; padding: 0; margin: 4px 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  .reseau { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 48px; padding: 6px 10px; border-radius: 10px; border: 0; background: var(--creux); color: var(--encre); text-decoration: none; font-size: 16px; font-weight: 700; line-height: 1.15; text-align: center; }
+  label { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 650; }
+  input { width: 24px; height: 24px; margin: 0; flex: none; }
   .partage p:last-of-type { margin-bottom: 0; }
   summary { min-height: 48px; padding: 12px 0; font-weight: 700; color: var(--lien); }
+  .principal { width: 100%; }
   .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; left: -9999px; }
-  /* Récap : posé sur la carte bleu nuit de la page. */
-  .vedette { margin: 0; padding: 0; background: none; color: #fff; }
-  .vedette .apercu { max-width: 280px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
-  .geant {
-    display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px;
-    font-size: 19px; border-radius: 999px; box-shadow: 0 4px 0 #c9a200; animation: appel 2.4s ease-in-out 1s 3;
-  }
-  .geant:active { transform: translateY(2px); box-shadow: 0 2px 0 #c9a200; }
+  .apercu { display: block; width: 100%; max-width: 270px; height: auto; margin: 0 auto 18px; border-radius: 12px; box-shadow: var(--ombre); transform: rotate(-1.5deg); }
+  .geant { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 62px; font-size: 21px; }
   .icone { width: 24px; height: 24px; flex: none; }
-  @keyframes appel { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
-  .vedette .reseaux { justify-content: center; margin: 0 0 10px; }
-  .vedette .reseau { background: #fff; color: var(--marque); border-color: #fff; }
-  .vedette .reseau:hover { border-color: var(--jaune); }
-  .vedette label { color: #fff; }
+  /* Récap : posé sur le bleu nuit de la page. */
+  .vedette { color: #fff; }
+  .vedette .reseau { background: #1c3558; color: #fff; }
   .vedette .discret { color: #c9d4e3; }
   .vedette [role="status"] { color: var(--jaune); font-weight: 700; }
-  @media (prefers-reduced-motion: reduce) { .geant { animation: none; } }
-  .apercu { display: block; width: 100%; max-width: 220px; height: auto; margin: 0 auto 14px; border-radius: var(--rayon); box-shadow: 0 6px 20px rgb(11 31 58 / 0.18); }
+  @media (hover: hover) and (pointer: fine) { .reseau:hover { text-decoration: underline; } }
 </style>

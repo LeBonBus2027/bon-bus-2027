@@ -6,6 +6,7 @@
   import type { Niveau } from "./lib/niveaux";
   import Accueil from "./ecrans/Accueil.svelte";
   import Bus from "./lib/Bus.svelte";
+  import Icone from "./lib/Icone.svelte";
   import Classement from "./ecrans/Classement.svelte";
   import Relais from "./ecrans/Relais.svelte";
   import type { Partie } from "./lib/duo";
@@ -136,15 +137,16 @@
 
 <main>
   {#if page}
-    <div id="page">
-      <p><a href="#retour">← Revenir au site</a></p>
+    <div id="page" class="colonne">
+      <p><a class="revenir" href="#retour"><Icone nom="retour" /> Revenir au site</a></p>
       {#await PAGES[page]() then { default: Page }}<Page />{:catch}{@render nouvelleVersion()}{/await}
     </div>
   {/if}
   <!-- Le parcours reste monté (masqué) pendant la lecture d'une page : rien n'est perdu ni rejoué. -->
   <div id="parcours" hidden={!!page}>
+  {#key etape}<div class:arrivee-ecran={etape !== "accueil"}>
   {#if duo && (etape === "classement" || etape === "questionnaire")}
-    <p class="tour etiquette-signal">Au tour de {duo.noms[duo.joueur]}</p>
+    <p class="tour">Au tour de {duo.noms[duo.joueur]}</p>
   {/if}
   {#if etape === "accueil"}
     <Accueil onCommencer={commencer} />
@@ -171,6 +173,7 @@
       {@render nouvelleVersion()}
     {/await}
   {/if}
+  </div>{/key}
   </div>
 </main>
 
@@ -178,7 +181,8 @@
   <div class="interieur">
     <p class="signature"><span class="marque">LeBonBus<span>2027</span></span> <span class="devise">Outil citoyen, indicatif et indépendant de tout parti et de tout candidat. Aucune donnée collectée.</span></p>
 
-    <h2 class="etiquette-signal titre-sources">Sources</h2>
+    <details class="bloc-sources" open={etape === "accueil"}>
+    <summary><h2 class="titre-sources">Sources</h2></summary>
     <ul class="sources">
       <li><span class="quoi">Questions et positions</span><a href="https://monvote2027.fr" target="_blank" rel="noopener noreferrer">MonVote2027</a><span class="detail">Données du {new Date(meta.date_import).toLocaleDateString("fr-FR")}</span></li>
       <li><span class="quoi">Explications « De quoi parle-t-on ? »</span><a href="#methode">{redaction.auteur}</a><span class="detail">vérifiées le {new Date(redaction.date).toLocaleDateString("fr-FR")}, sources sous chaque texte</span></li>
@@ -188,6 +192,7 @@
       <li><span class="quoi">Portraits</span><a href="#a-propos">Wikimedia Commons</a><span class="detail">auteurs crédités dans « À propos »</span></li>
       <li><span class="quoi">Idée originale</span><a href="https://www.tiktok.com/@4deux_93/video/7688815863260024097" target="_blank" rel="noopener noreferrer">Vidéo de @4deux_93</a><span class="detail">la métaphore des bus</span></li>
     </ul>
+    </details>
 
     <nav aria-label="Informations">
       <a href="#methode">Comment ça marche</a><a href="#confidentialite">Confidentialité</a><a href="#mentions-legales">Mentions légales</a><a href="#a-propos">À propos</a>
@@ -196,31 +201,35 @@
 </footer>
 
 <style>
-  .bandeau { background: var(--marque); color: #fff; border-bottom: 4px solid var(--jaune); }
-  .bandeau .interieur { max-width: 760px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+  .bandeau { background: var(--marque); color: #fff; position: relative; z-index: 3; }
+  .bandeau .interieur { max-width: 1080px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; min-height: 64px; }
   /* Logo : le car de luxe et le nom ; tout le bloc ramène à l'accueil. */
-  .logo { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #fff; text-decoration: none; border-radius: var(--rayon); }
-  .logo svg { width: 54px; height: auto; flex: none; }
-  .marque { font-size: 23px; font-weight: 900; letter-spacing: -0.01em; line-height: 1; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: #fff; text-decoration: none; border-radius: 10px; }
+  .logo svg { width: 74px; height: auto; flex: none; margin-left: -8px; }
+  .marque { font-family: var(--titre); font-size: 31px; font-weight: 850; line-height: 1; }
   .marque span { color: var(--jaune); }
-  .logo:hover .marque { text-decoration: underline; text-decoration-color: var(--jaune); text-underline-offset: 4px; }
+  @media (hover: hover) and (pointer: fine) { .logo:hover svg { transform: translateX(5px); } }
+  .logo svg { transition: transform 0.25s var(--sortie); }
   .logo:focus-visible { outline: 3px solid var(--jaune); outline-offset: 3px; }
-  /* Pied de page : bandeau bleu nuit comme l'en-tête, sources en petits blocs, liens en pastilles. Ne change pas en mode sombre. */
-  .pied { background: var(--marque); color: #dbe3ee; border-top: 4px solid var(--jaune); margin-top: 24px; }
-  .pied .interieur { max-width: 760px; margin: 0 auto; padding: 22px 16px 30px; }
-  .signature { display: grid; gap: 6px; margin: 0 0 18px; }
-  .signature .marque { font-size: 22px; color: #fff; }
-  .devise { font-size: 15px; line-height: 1.45; }
-  .titre-sources { margin: 0 0 8px; color: var(--jaune); font-size: 13px; }
-  .sources { list-style: none; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
-  .sources li { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border-radius: var(--rayon); background: #13294a; }
-  .quoi { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #b4c0d0; }
-  .sources a { color: var(--jaune); font-weight: 800; font-size: 16px; text-underline-offset: 3px; }
-  .detail { font-size: 13.5px; color: #b4c0d0; }
-  .pied nav { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid #2a3f60; }
-  .pied nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 2px solid #dbe3ee; color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; }
-  .pied nav a:hover { background: var(--jaune); border-color: var(--jaune); color: var(--marque); }
-  .pied a:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
+  .revenir { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+  /* Pied de page : bleu nuit comme l'en-tête, ne change pas en mode sombre. */
+  .pied { background: var(--marque); color: #dbe3ee; }
+  .pied .interieur { max-width: 1080px; margin: 0 auto; padding: 32px 16px 36px; }
+  .signature { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 0 0 16px; }
+  .signature .marque { color: #fff; }
+  .devise { font-size: 16px; line-height: 1.45; }
+  .bloc-sources summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #fff; }
+  .bloc-sources summary::after { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: translateY(-3px) rotate(45deg); transition: transform 0.2s var(--sortie); }
+  .bloc-sources[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  .titre-sources { margin: 0; font-size: 26px; }
+  .sources { list-style: none; padding: 0; margin: 8px 0 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px 32px; }
+  .sources li { display: grid; gap: 1px; align-content: start; }
+  .quoi, .detail { font-size: 15px; color: #b9c6d8; line-height: 1.4; }
+  .sources a { color: #fff; font-weight: 750; text-decoration-color: var(--jaune); }
+  .pied nav { display: flex; flex-wrap: wrap; gap: 4px 24px; padding-top: 14px; border-top: 1px solid #2a3f60; }
+  .pied nav a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-weight: 650; font-size: 16px; text-decoration-color: transparent; }
+  @media (hover: hover) and (pointer: fine) { .pied nav a:hover { text-decoration-color: var(--jaune); } }
+  .pied a:focus-visible, .pied summary:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
   :global(main h1:focus) { outline: none; }
-  .tour { display: inline-block; background: var(--jaune); color: var(--marque); padding: 4px 10px; border-radius: 6px; margin: 0 0 6px; }
+  .tour { display: inline-block; background: var(--jaune); color: var(--marque); font-weight: 800; padding: 4px 12px; border-radius: 8px; margin: 0 0 10px; }
 </style>

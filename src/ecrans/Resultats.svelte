@@ -5,6 +5,7 @@
   import { BAC, NIVEAUX, type Niveau } from "../lib/niveaux";
   import { arrets, type Revelation } from "../lib/revelation";
   import Bus from "../lib/Bus.svelte";
+  import Icone from "../lib/Icone.svelte";
   import Photo from "../lib/Photo.svelte";
   import Afficheur from "./Afficheur.svelte";
   import Partage from "./Partage.svelte";
@@ -34,30 +35,32 @@
 
 </script>
 
-<h2 id="titre-recap" class="etiquette-signal recap" tabindex="-1">Ton récap</h2>
-<Afficheur podium={revelation.podium} total={classement.length} />
-<p class="message">{revelation.message}</p>
+<h2 id="titre-recap" class="recap" tabindex="-1">Ton récap</h2>
+<div class="verdict">
+  <div>
+    <Afficheur podium={revelation.podium} total={classement.length} />
+    <p class="message">{revelation.message}</p>
+    <p class="morale"><span>Aucun bus ne te dépose pile devant chez toi. Prends celui qui te rapproche le plus.</span></p>
+    <p><button class="revoir" onclick={onRevoir}>Revoir le diaporama</button></p>
+  </div>
 
-<p class="morale"><span>Aucun bus ne te dépose pile devant chez toi. Prends celui qui te rapproche le plus.</span></p>
+  <!-- Le partage, à côté du verdict : c'est le moment où l'on a envie de le montrer. -->
+  <section class="partage-vedette" aria-labelledby="titre-partage">
+    <h2 id="titre-partage">Partage ton ticket</h2>
+    <p class="accroche">Tes potes devinent-ils quel bus te ramène chez toi ? Envoie-leur ton ticket.</p>
+    <Partage {revelation} {bacs} titre={false} vedette />
+  </section>
+</div>
 
-<!-- Le partage, juste sous le verdict : c'est le moment où l'on a envie de le montrer. -->
-<section class="partage-vedette" aria-labelledby="titre-partage">
-  <h2 id="titre-partage">Partage ton ticket</h2>
-  <p class="accroche">Tes potes devinent-ils quel bus te ramène chez toi ? Envoie-leur ton ticket.</p>
-  <Partage {revelation} {bacs} titre={false} vedette />
-</section>
-
-<p><button class="revoir" onclick={onRevoir}>Revoir le diaporama</button></p>
-
-<div class="boite conduis">
+<div class="conduis">
   <h2>Maintenant, c'est toi qui conduis</h2>
-  <p>Ton vote, c'est une voix de plus dans le bus qui te rapproche le plus. Avant tout, vérifie ton inscription sur les listes électorales : ça prend deux minutes.</p>
+  <p>Ton vote, c'est une voix de plus dans le bus qui te rapproche le plus. Avant tout, vérifie ton inscription sur les listes électorales : ça prend deux minutes.</p>
   <p><a class="bouton" href="https://www.service-public.fr/particuliers/vosdroits/R51788" target="_blank" rel="noopener noreferrer">Vérifier mon inscription</a></p>
 </div>
 
 <h2>Tes bus</h2>
-<p class="discret petit">Tous les bus partent de la gare, au milieu. Plus un bus va vers la droite, plus il te rapproche de chez toi ; vers la gauche, il t'en éloigne, jusqu'au terminus.</p>
-<p class="echelle" aria-hidden="true"><span class="graduations"><span>terminus</span><span>gare</span><span>chez toi ⌂</span></span></p>
+<p class="discret petit">Tous les bus partent de la gare, au milieu. Plus un bus va vers la droite, plus il te rapproche de chez toi ; vers la gauche, il t'en éloigne, jusqu'au terminus.</p>
+<p class="echelle" aria-hidden="true"><span class="graduations"><span>terminus</span><span>gare</span><span>chez toi</span></span></p>
 <ol class="tes-bus">
   {#each classement as c, i (c.candidat.id)}
     {@const avant = bacs[c.candidat.id] ?? "inconnu"}
@@ -72,14 +75,14 @@
       <span class="distance">{arrets(c.trajet.arrets)}{#if c.trajet.incomplet}<span class="incomplet"> (position incomplète)</span>{/if}</span>
       <span class="jauge" aria-hidden="true"><span class="repere" style:left="{100 - Math.min(100, (c.trajet.distance / 20) * 100)}%"></span></span>
       <span class="peintures">
-        <svg viewBox="-34 -8 240 112" aria-hidden="true"><Bus niveau={avant} /></svg><span aria-hidden="true">→</span><svg viewBox="-34 -8 240 112" aria-hidden="true"><Bus niveau={apres} /></svg>
-        <span class="bacs">{BAC[avant]} → <span class="bus-apres">{NIVEAUX.find(n => n.cle === apres)?.bus}</span></span>
+        <svg viewBox="-34 -8 240 112" aria-hidden="true"><Bus niveau={avant} /></svg><Icone nom="fleche" taille={16} /><svg viewBox="-34 -8 240 112" aria-hidden="true"><Bus niveau={apres} /></svg>
+        <span class="bacs">{BAC[avant]}<span aria-hidden="true">,</span> en vrai : <span class="bus-apres">{NIVEAUX.find(n => n.cle === apres)?.bus}</span></span>
       </span>
       <button class="pourquoi" onclick={() => onPourquoi(c.candidat.id)}>Pourquoi ?<span class="visually-hidden"> {c.candidat.nom}</span></button>
     </li>
   {/each}
 </ol>
-<p class="discret petit">Le nom de chaque candidat mène à ses positions sourcées sur MonVote2027.</p>
+<p class="discret petit sous-liste">Le nom de chaque candidat mène à ses positions sourcées sur MonVote2027.</p>
 {#if horsSelection}
   <p class="info petit">Le bus de {horsSelection.candidat.nom}, que tu n'avais pas ajouté à ta gare, se serait arrêté encore plus près ({arrets(horsSelection.trajet.arrets)}).</p>
 {/if}
@@ -106,63 +109,63 @@
 <p class="recommencer"><button class="discret" onclick={onRecommencer}>Recommencer</button></p>
 
 <style>
-  .recap { margin: 20px 0 4px; color: var(--discret); }
+  .recap { margin: 28px 0 14px; font-size: clamp(38px, 9vw, 56px); }
   .recap:focus { outline: none; }
-  .message { font-size: 20px; font-weight: 600; }
-  /* « Tes bus » : une ligne par bus. Rang, photo, nom ; distance en grand ; jauge porte → gare → terminus ; peintures. */
-  .tes-bus { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-  .tes-bus li {
-    display: grid; grid-template-columns: 1.7em 44px minmax(0, 1fr) 8.5em; column-gap: 10px; row-gap: 6px; align-items: center;
-    padding: 10px 12px; background: var(--carte); border-radius: var(--rayon); border: 2px solid transparent;
-  }
-  .tes-bus li.premier { border-color: var(--jaune); }
-  .rang { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 6px; background: var(--marque); color: var(--jaune); font-weight: 900; }
+  .message { font-size: 20px; font-weight: 600; line-height: 1.4; }
+  .verdict { display: grid; gap: 20px; }
+  /* « Tes bus » : une ligne par bus. Rang, photo, nom ; distance en grand ; jauge terminus → gare → porte ; peintures. */
+  .tes-bus { list-style: none; padding: 0; margin: 0; background: var(--carte); border-radius: 18px; box-shadow: var(--ombre); overflow: hidden; }
+  .tes-bus li { display: grid; grid-template-columns: 1.4em 52px minmax(0, 1fr) auto; column-gap: 14px; row-gap: 8px; align-items: center; padding: 16px 18px; }
+  .tes-bus li + li { border-top: 1px solid var(--trait); }
+  .rang { font-family: var(--titre); font-size: 30px; font-weight: 850; line-height: 1; text-align: center; }
+  .premier .rang { background: var(--jaune); color: var(--marque); border-radius: 8px; padding: 4px 0; }
   .identite { display: grid; min-width: 0; }
-  .nom { font-weight: 800; font-size: 17px; line-height: 1.2; color: var(--encre); }
-  .parti { font-size: 14px; color: var(--discret); }
-  .distance { font-weight: 900; font-size: 18px; white-space: nowrap; text-align: right; }
-  .incomplet { display: block; font-size: 12.5px; font-weight: 600; color: var(--discret); white-space: normal; }
+  .nom { font-weight: 800; font-size: 18.5px; line-height: 1.2; color: var(--encre); text-decoration-color: var(--trait); }
+  .parti { font-size: 15.5px; color: var(--discret); line-height: 1.3; }
+  .distance { font-family: var(--titre); font-weight: 850; font-size: 30px; line-height: 1; white-space: nowrap; text-align: right; }
+  .incomplet { display: block; font-family: var(--texte); font-size: 14px; font-weight: 600; color: var(--discret); white-space: normal; }
   /* Jauge : du terminus (à gauche) à ta porte (à droite), la gare au milieu : plus le bus va à droite, mieux c'est. */
-  .jauge { grid-column: 3; position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--trait), var(--trait) 50%, var(--jaune)); }
+  .jauge { grid-column: 3 / -1; position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--trait), var(--trait) 50%, var(--jaune)); }
   .jauge::after { content: ""; position: absolute; left: 50%; top: -3px; width: 2px; height: 14px; background: var(--discret); }
-  .repere { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--marque); border: 3px solid var(--fond); box-shadow: 0 0 0 2px var(--marque); z-index: 1; }
-  .peintures { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 14px; color: var(--discret); }
-  .peintures svg { width: 40px; height: auto; }
-  .bacs { flex-basis: 100%; }
+  .repere { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--encre); border: 4px solid var(--carte); box-shadow: 0 0 0 2px var(--encre); z-index: 1; }
+  .peintures { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 15.5px; color: var(--discret); }
+  .peintures > :global(svg[viewBox^="-34"]) { width: 60px; height: auto; }
+  .bacs { line-height: 1.3; }
   /* Graduations au-dessus de la liste, sur la même grille que les lignes pour tomber pile sur les jauges. */
-  .echelle { display: grid; grid-template-columns: 1.7em 44px minmax(0, 1fr) 8.5em; column-gap: 10px; margin: 0 0 4px; padding: 0 14px; color: var(--discret); }
-  .graduations { grid-column: 3; position: relative; height: 1.3em; }
-  .graduations { font-size: 13px; }
+  .echelle { display: grid; grid-template-columns: 1.4em 52px minmax(0, 1fr); column-gap: 14px; margin: 0 0 6px; padding: 0 18px; color: var(--discret); }
+  .graduations { grid-column: 3; position: relative; height: 1.4em; font-size: 15px; font-weight: 650; }
   .graduations span { position: absolute; top: 0; white-space: nowrap; }
   .graduations span:nth-child(1) { left: 0; }
   .graduations span:nth-child(2) { left: 50%; transform: translateX(-50%); }
   .graduations span:nth-child(3) { right: 0; }
+  .pourquoi { justify-self: end; min-height: 44px; padding: 6px 16px; font-size: 16px; }
   @media (max-width: 480px) {
-    .tes-bus li, .echelle { grid-template-columns: 1.7em 44px minmax(0, 1fr) 7.4em; column-gap: 8px; }
-    .tes-bus li { padding: 8px 10px; }
-    .echelle { padding: 0 12px; }
-    /* Jauge étroite : seulement les deux extrémités ; la gare reste marquée par le trait au milieu de chaque jauge. */
-    .graduations { font-size: 12px; }
-    .graduations span:nth-child(2) { display: none; }
-    .nom { font-size: 16px; }
-    .distance { font-size: 16px; }
-    .pourquoi { padding: 4px 10px; font-size: 14px; }
+    .tes-bus { margin-inline: -16px; border-radius: 0; }
+    .tes-bus li, .echelle { grid-template-columns: 1.2em 44px minmax(0, 1fr) auto; column-gap: 10px; }
+    .tes-bus li { padding: 14px 16px; }
+    .echelle { padding: 0; }
+    .graduations { grid-column: 3 / -1; }
+    .tes-bus :global(.photo) { max-width: 44px; max-height: 44px; }
+    .distance { font-size: 25px; }
+    .bacs { flex-basis: 100%; }
+    .pourquoi { padding-inline: 12px; align-self: start; }
   }
-  .conduis { margin: 20px 0 16px; border-left: 6px solid var(--jaune); }
-  .conduis h2 { margin-top: 0; }
-  .conduis p:last-child { margin-bottom: 0; }
-  .affiner { margin: 0 0 10px; }
-  .affiner h3 { margin: 0 0 6px; font-size: 19px; }
+  .conduis { margin: 28px 0 44px; padding: 26px 22px; border-radius: 20px; background: var(--jaune); color: var(--marque); }
+  .conduis h2 { margin: 0 0 8px; }
+  .conduis p { max-width: 44em; }
+  .conduis p:last-child { margin: 16px 0 0; }
+  .affiner { margin: 0 0 10px; padding: 20px; }
+  .affiner h3 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
   .affiner p:last-child { margin-bottom: 0; }
-  .pourquoi { justify-self: end; min-height: 40px; padding: 6px 14px; font-size: 15px; border-color: var(--trait); }
   .recommencer { margin-top: 24px; }
-  .revoir { min-height: 44px; padding: 8px 16px; }
-  /* Partage mis en avant : carte bleu nuit bordée de jaune, comme l'afficheur des bus. */
-  .partage-vedette {
-    margin: 18px 0 16px; padding: 18px 16px 16px; border-radius: calc(var(--rayon) * 1.5);
-    background: var(--marque); color: #fff; border: 3px solid var(--jaune); box-shadow: 0 10px 28px rgb(11 31 58 / 0.25);
+  /* Partage mis en avant, sur bleu nuit comme l'afficheur des bus. */
+  .partage-vedette { padding: 24px 20px; border-radius: 20px; background: var(--marque); color: #fff; }
+  .partage-vedette h2 { margin: 0 0 6px; }
+  .accroche { margin: 0 0 16px; line-height: 1.4; }
+  .bouton { display: inline-flex; align-items: center; min-height: 54px; padding: 10px 24px; border-radius: 12px; background: var(--marque); color: #fff; text-decoration: none; font-weight: 800; font-size: 19px; }
+  @media (min-width: 860px) {
+    .verdict { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+    .conduis { padding: 36px 40px; }
   }
-  .partage-vedette h2 { margin: 0 0 4px; color: var(--jaune); font-size: clamp(22px, 5.5vw, 28px); }
-  .accroche { margin: 0 0 14px; font-size: 17px; line-height: 1.4; color: #e9eef5; }
-  .bouton { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 18px; border-radius: 999px; background: var(--marque); color: var(--jaune); border: 2px solid var(--jaune); text-decoration: none; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
+  .sous-liste { margin-top: 12px; }
 </style>

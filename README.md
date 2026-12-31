@@ -9,7 +9,7 @@ Un outil citoyen pour la présidentielle 2027 : neutre, gratuit, sans compte et 
 
 <p align="center"><a href="https://lebonbus2027.fr"><strong>lebonbus2027.fr</strong></a></p>
 
-<p align="center"><img src="public/og.png" alt="Trois bus : un car de luxe, un bus jaune et une épave, sous le titre « Quel bus te ramène chez toi ? »" width="600"></p>
+<p align="center"><img src="public/og.png" alt="Un bus bleu nuit s'approche d'une maison jaune au bout d'une rue, sous le titre « Quel bus te ramène chez toi ? »" width="600"></p>
 
 ---
 

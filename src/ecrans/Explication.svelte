@@ -4,6 +4,7 @@
   import { BAC, NIVEAUX, type Niveau } from "../lib/niveaux";
   import { arrets, VU, type Peinture } from "../lib/revelation";
   import Bus from "../lib/Bus.svelte";
+  import Icone from "../lib/Icone.svelte";
   import Photo from "../lib/Photo.svelte";
 
   /**
@@ -60,15 +61,15 @@
 <section class="explication" aria-labelledby="titre-explication">
   <div class="tete">
     <Photo id={candidat.id} taille={56} />
-    <h2 id="titre-explication" tabindex="-1" bind:this={titre}>Pourquoi {candidat.nom} s'arrête à {arrets(trajet.arrets)}</h2>
-    <button class="discret fermer" onclick={onFermer} aria-label="Fermer l'explication">✕</button>
+    <h2 id="titre-explication" tabindex="-1" bind:this={titre}>Pourquoi <span class="insecable">{candidat.nom}</span> s'arrête à {arrets(trajet.arrets)}</h2>
+    <button class="discret fermer" onclick={onFermer} aria-label="Fermer l'explication"><Icone nom="croix" /></button>
   </div>
 
   <div class="carte-trajet">
-    <p class="echelle" aria-hidden="true"><span>⌂ chez toi</span><span>gare</span><span>terminus</span></p>
-    <span class="jauge" aria-hidden="true"><span class="repere" style:left="{Math.min(100, (trajet.distance / 20) * 100)}%"></span></span>
+    <p class="echelle" aria-hidden="true"><span>terminus</span><span>gare</span><span>chez toi</span></p>
+    <span class="jauge" aria-hidden="true"><span class="repere" style:left="{100 - Math.min(100, (trajet.distance / 20) * 100)}%"></span></span>
     <p class="peinture">
-      <span class="bus" aria-hidden="true"><svg viewBox="-34 -8 240 112"><Bus niveau={bac} /></svg>→<svg viewBox="-34 -8 240 112"><Bus niveau={apres} /></svg></span>
+      <span class="bus" aria-hidden="true"><svg viewBox="-34 -8 240 112"><Bus niveau={bac} /></svg><Icone nom="fleche" taille={18} /><svg viewBox="-34 -8 240 112"><Bus niveau={apres} /></svg></span>
       <span>Tu l'avais mis dans le bac « {BAC[bac]} » ({nomBus(bac).toLowerCase()}). Peinture grattée, pour toi c'est en réalité <strong>{VU[apres]}</strong>. {lieu}</span>
     </p>
   </div>
@@ -97,50 +98,51 @@
 </section>
 
 <style>
-  .explication { margin: 12px 0; padding: 14px 16px 16px; background: var(--carte); border-radius: var(--rayon); border-top: 6px solid var(--jaune); }
-  .tete { display: flex; align-items: center; gap: 12px; }
+  .explication { margin: 16px 0; padding: 20px 18px; background: var(--carte); border-radius: 20px; box-shadow: var(--ombre); }
+  .tete { display: flex; align-items: center; gap: 14px; }
   .tete h2 { flex: 1; }
-  h2 { margin: 0; font-size: 20px; line-height: 1.25; }
+  h2 { margin: 0; font-size: clamp(26px, 6vw, 36px); }
   h2:focus { outline: none; }
-  h3 { font-size: 17px; margin: 18px 0 8px; }
-  .fermer { min-width: 48px; padding: 0; flex: none; }
+  h3 { font-size: 19px; margin: 24px 0 8px; line-height: 1.25; }
+  .fermer { min-width: 48px; padding: 0; flex: none; align-self: start; }
 
   /* Où il s'arrête : la même jauge que « Tes bus ». */
-  .carte-trajet { margin: 12px 0 10px; padding: 12px; background: var(--fond); border-radius: var(--rayon); }
-  .echelle { position: relative; height: 1.3em; margin: 0 0 4px; font-size: 13px; color: var(--discret); }
+  .carte-trajet { margin: 18px 0; }
+  .echelle { position: relative; height: 1.5em; margin: 0 0 4px; font-size: 15px; font-weight: 650; color: var(--discret); }
   .echelle span { position: absolute; top: 0; white-space: nowrap; }
   .echelle span:nth-child(1) { left: 0; }
   .echelle span:nth-child(2) { left: 50%; transform: translateX(-50%); }
   .echelle span:nth-child(3) { right: 0; }
-  .jauge { display: block; position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--jaune), var(--trait) 50%, var(--trait)); }
+  .jauge { display: block; position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--trait), var(--trait) 50%, var(--jaune)); }
   .jauge::after { content: ""; position: absolute; left: 50%; top: -3px; width: 2px; height: 14px; background: var(--discret); }
-  .repere { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--marque); border: 3px solid var(--fond); box-shadow: 0 0 0 2px var(--marque); z-index: 1; }
-  .peinture { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; }
-  .bus { display: inline-flex; align-items: center; gap: 4px; flex: none; font-weight: 900; }
-  .bus svg { width: 54px; height: auto; }
+  .repere { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--encre); border: 4px solid var(--carte); box-shadow: 0 0 0 2px var(--encre); z-index: 1; }
+  .peinture { display: flex; align-items: center; gap: 16px; margin: 20px 0 0; line-height: 1.4; }
+  .bus { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .bus > :global(svg[viewBox^="-34"]) { width: 84px; height: auto; }
 
-  /* Bilan : trois tuiles. */
   .bilan-texte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .tuiles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .tuile { padding: 8px 10px; border-radius: var(--rayon); background: var(--fond); border: 2px solid var(--trait); font-size: 14px; text-align: center; line-height: 1.2; }
-  .tuile strong { display: block; font-size: 24px; font-weight: 900; }
-  .tuile.plus { border-color: var(--jaune); }
-  .tuile.moins { border-color: var(--marque); }
+  .tuiles { list-style: none; padding: 14px 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 32px; border-block: 1px solid var(--trait); }
+  .tuile { display: flex; align-items: baseline; gap: 8px; line-height: 1.2; }
+  .tuile strong { font-family: var(--titre); font-size: 34px; font-weight: 850; line-height: 1; }
 
-  /* Une question : le pas en pastille, ta réponse et la position du candidat en étiquettes. */
-  .questions { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-  .question { display: grid; grid-template-columns: 2.6em 1fr; gap: 10px; align-items: start; padding: 10px; background: var(--fond); border-radius: var(--rayon); }
-  .pas { display: grid; place-items: center; height: 2.2em; border-radius: 999px; font-weight: 900; border: 2px solid var(--trait); color: var(--encre); }
-  .pas.plus { background: var(--jaune); border-color: var(--jaune); color: var(--marque); }
-  .pas.moins { background: var(--marque); border-color: var(--marque); color: #fff; }
+  /* Une question : le pas en grand, ta réponse et la position du candidat. */
+  .questions { list-style: none; padding: 0; margin: 0; }
+  .question { display: grid; grid-template-columns: 2.6em 1fr; gap: 14px; align-items: start; padding: 12px 0; }
+  .question + .question { border-top: 1px solid var(--trait); }
+  .pas { display: grid; place-items: center; height: 2em; border-radius: 8px; font-weight: 850; background: var(--creux); }
+  .pas.plus { background: var(--jaune); color: var(--marque); }
+  .pas.moins { background: var(--encre); color: var(--fond); }
   .corps { display: grid; gap: 6px; }
   .q { font-weight: 700; line-height: 1.3; }
-  .avis { display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; }
-  .avis > span { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border-radius: 999px; border: 1px solid var(--trait); }
-  .qui { padding: 1px 7px; border-radius: 999px; background: var(--carte); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+  .avis { display: flex; flex-wrap: wrap; gap: 2px 20px; font-size: 16px; line-height: 1.35; }
+  .qui { color: var(--discret); }
+  .qui::after { content: " :"; }
 
   .toutes { margin-top: 14px; }
-  .toutes summary { cursor: pointer; font-weight: 700; min-height: 44px; padding: 10px 0; }
+  .toutes summary { font-weight: 700; min-height: 48px; padding: 10px 0; }
+  .petit { margin: 0; }
   .petit a { display: inline-block; min-height: 32px; padding: 4px 0; }
-  @media (max-width: 420px) { .peinture { flex-direction: column; align-items: flex-start; } .tuile strong { font-size: 20px; } }
+  @media (max-width: 600px) { .peinture { flex-direction: column; align-items: flex-start; gap: 8px; } .explication { margin-inline: -16px; border-radius: 0; padding-inline: 16px; } }
+  @media (min-width: 860px) { .explication { padding: 32px 36px; } }
+  .insecable { white-space: nowrap; }
 </style>

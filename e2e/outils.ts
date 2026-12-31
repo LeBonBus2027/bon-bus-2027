@@ -32,6 +32,7 @@ export function surveiller(page: Page) {
 export async function auditAccessibilite(page: Page, ecran: string) {
   // Attendre la fin des animations courtes (fondus d'apparition) : en plein fondu, un texte semi-transparent fausse le calcul du contraste.
   await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter(a => a.playState !== "paused")   // la bande-annonce hors écran est en pause : elle ne finirait jamais
     .filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity))
     .map(a => a.finished.catch(() => undefined))));
   const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();

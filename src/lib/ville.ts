@@ -1,5 +1,6 @@
 /**
  * Carte de ville et lignes de bus (cahier des charges, section 3, validé sur la maquette n°2).
+ * La grille est affichée en perspective isométrique : le terminus à gauche, la gare au milieu, ta maison à droite.
  * Un pâté de maisons = un arrêt. Chaque ligne : porte → gare (10 arrêts) → terminus opposé (10 arrêts).
  * Les lignes sont tirées une fois pour toutes avec une graine fixe : tout le monde voit la même ville.
  */
@@ -8,24 +9,29 @@ import { R0 } from "./calcul";
 
 export type Noeud = readonly [number, number];
 
-export const COLS = 14, ROWS = 10, BLOC = 80, MARGE = 60;
+export const COLS = 14, ROWS = 10, MARGE = 60;
+/** Un pâté de maisons à l'écran : demi-largeur et demi-hauteur du losange. */
+export const DX = 64, DY = 36;
 export const MAISON: Noeud = [12, 1];
 export const GARE: Noeud = [6, 5];
 export const TERMINUS: Noeud = [0, 9];
 export const CANAL = 7;
 export const PONTS = [1, 3, 5, 9, 12];
 export const PARC = { i: 8, j: 2, w: 2, h: 2 } as const;
-export const LARGEUR = MARGE * 2 + (COLS - 1) * BLOC;
-export const HAUTEUR = MARGE * 2 + (ROWS - 1) * BLOC;
+export const LARGEUR = MARGE * 2 + (COLS + ROWS - 2) * DX;
+export const HAUTEUR = MARGE * 2 + (COLS + ROWS - 2) * DY;
 
-export const px = ([i, j]: Noeud): [number, number] => [MARGE + i * BLOC, MARGE + j * BLOC];
+/** Point de la grille (carrefour, ou point quelconque) → position sur le plan, en perspective. */
+export const px = ([i, j]: Noeud): [number, number] => [MARGE + (i - j + ROWS - 1) * DX, MARGE + (i + j) * DY];
 const nk = ([i, j]: Noeud) => `${i},${j}`;
 const ek = (a: Noeud, b: Noeud) => [nk(a), nk(b)].sort().join("|");
 
 const FERMEES = new Set<string>();
 for (let i = 0; i < COLS; i++) if (!PONTS.includes(i)) FERMEES.add(ek([i, CANAL], [i, CANAL + 1]));
 for (const n of [[8, 3], [10, 3], [9, 2], [9, 4]] as Noeud[]) FERMEES.add(ek([9, 3], n));
-for (const [a, b] of [[[3, 2], [4, 2]], [[11, 6], [12, 6]], [[2, 4], [2, 5]], [[10, 8], [11, 8]]] as [Noeud, Noeud][]) FERMEES.add(ek(a, b));
+/** Rues fermées : une placette plantée d'arbres à la place. */
+export const PLACETTES = [[[3, 2], [4, 2]], [[11, 6], [12, 6]], [[2, 4], [2, 5]], [[10, 8], [11, 8]]] as [Noeud, Noeud][];
+for (const [a, b] of PLACETTES) FERMEES.add(ek(a, b));
 
 export const dansGrille = ([i, j]: Noeud) => i >= 0 && j >= 0 && i < COLS && j < ROWS;
 export const rue = (a: Noeud, b: Noeud) => dansGrille(a) && dansGrille(b) && !FERMEES.has(ek(a, b));
@@ -86,15 +92,10 @@ export function surLigne(ligne: readonly Noeud[], d: number): Point {
   return { x: ax + (bx - ax) * f, y: ay + (by - ay) * f, angle: Math.atan2(ay - by, ax - bx), k, f };
 }
 
-/** Position affichée d'un bus : décalé sur sa voie, toujours tourné vers la maison, jamais la tête en bas. */
+/** Position affichée d'un bus : décalé sur sa voie, toujours tourné vers la maison (il descend ou il monte vers la droite). */
 export function positionBus(ligne: readonly Noeud[], d: number, voie: number) {
   const p = surLigne(ligne, d);
-  return {
-    x: p.x - Math.sin(p.angle) * voie,
-    y: p.y + Math.cos(p.angle) * voie,
-    angle: (p.angle * 180) / Math.PI,
-    retourne: Math.cos(p.angle) < -0.01,
-  };
+  return { x: p.x - Math.sin(p.angle) * voie, y: p.y + Math.cos(p.angle) * voie, descend: Math.sin(p.angle) > 0 };
 }
 
 /** Trajet à pied, de l'arrêt du bus jusqu'à la porte. */

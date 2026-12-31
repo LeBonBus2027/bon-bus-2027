@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+  import Icone from "./Icone.svelte";
   import { dateLongue, redaction } from "./candidats";
   /**
    * « De quoi parle-t-on ? » sous chaque question : un grand bouton qui déplie l'explication (le même texte quelle que
@@ -116,7 +117,7 @@
       </div>
     {/key}
     {#if actif < volets.length - 1}
-      <button class="suite discret" onclick={() => { actif += 1; boutons[actif]?.focus(); }}>Suite : {volets[actif + 1]!.libelle.toLowerCase()} →</button>
+      <button class="suite discret" onclick={() => { actif += 1; boutons[actif]?.focus(); }}>Suite : {volets[actif + 1]!.libelle.toLowerCase()} <Icone nom="fleche" taille={18} /></button>
     {/if}
   </div>
 
@@ -134,63 +135,51 @@
 </section>
 
 <style>
-  .plus-loin { margin: 6px 0 14px; background: var(--carte); border-radius: calc(var(--rayon) * 1.5); border: 2px solid var(--jaune); overflow: hidden; }
+  .plus-loin { margin: 6px 0 14px; background: var(--carte); border-radius: 14px; overflow: hidden; }
   /* Le bouton : une bande jaune bien visible, qui reste l'en-tête de l'encart une fois déplié. */
   .titre { margin: 0; }
-  .declencheur {
-    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-radius: 0;
-    background: var(--jaune); color: var(--marque); font: inherit; text-align: left; cursor: pointer;
-  }
-  .declencheur:hover .pastille { transform: rotate(-8deg) scale(1.06); }
-  .declencheur:focus-visible { outline: 3px solid var(--lien); outline-offset: -3px; }
-  .pastille { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--marque); color: var(--jaune); flex: none; transition: transform 0.2s; }
-  .pastille svg { width: 22px; height: 22px; }
-  .libelles { display: grid; gap: 1px; flex: 1; }
-  .principal-texte { font-size: 17.5px; font-weight: 900; line-height: 1.2; letter-spacing: -0.01em; }
-  .sous-texte { font-size: 13.5px; font-weight: 600; opacity: 0.85; }
-  .chevron { width: 24px; height: 24px; flex: none; transition: transform 0.25s; }
+  .declencheur { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 16px 8px 12px; border: 0; border-radius: 14px; background: var(--jaune); color: var(--marque); font-family: var(--texte); text-align: left; }
+  .ouvert .declencheur { border-radius: 14px 14px 0 0; }
+  .declencheur:active:not(:disabled) { transform: none; }
+  @media (hover: hover) and (pointer: fine) { .declencheur:hover:not(:disabled) { background: #ffd935; } }
+  .declencheur:focus-visible { outline-offset: -3px; }
+  .pastille { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--marque); color: var(--jaune); flex: none; }
+  .pastille svg { width: 23px; height: 23px; }
+  .libelles { display: grid; flex: 1; }
+  .principal-texte { font-size: 18px; font-weight: 850; line-height: 1.2; }
+  .sous-texte { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+  .chevron { width: 24px; height: 24px; flex: none; transition: transform 0.25s var(--sortie); }
   .ouvert .chevron { transform: rotate(180deg); }
-  .corps { padding-top: 4px; animation: deplier 0.25s ease-out; }
+  .corps { animation: deplier 0.25s var(--sortie); }
   @keyframes deplier { from { opacity: 0; transform: translateY(-6px); } }
 
-  /* Onglets en pastilles : une rangée sur grand écran, deux colonnes sur téléphone (tout reste visible). */
-  .onglets { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 0; }
-  [role="tab"] {
-    display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 13px 6px 7px; text-align: left;
-    border-radius: 999px; border: 1.5px solid var(--trait); background: var(--fond); color: var(--encre);
-    font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.15; cursor: pointer; transition: background 0.15s, border-color 0.15s;
-  }
-  [role="tab"]:hover { border-color: var(--contour); }
-  /* Onglet ouvert : jaune de marque, lisible en mode clair comme en mode sombre. */
-  [role="tab"][aria-selected="true"] { background: var(--jaune); border-color: var(--jaune); color: var(--marque); }
-  .num { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--carte); font-size: 12px; font-weight: 900; }
-  [role="tab"][aria-selected="true"] .num { background: var(--marque); color: var(--jaune); }
-  @media (max-width: 560px) {
-    .onglets { display: grid; grid-template-columns: 1fr 1fr; }
-    [role="tab"] { border-radius: 14px; }
-  }
+  /* Onglets : une rangée sur grand écran, deux colonnes sur téléphone (tout reste visible). */
+  .onglets { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 14px 0; }
+  [role="tab"] { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 8px; text-align: left; border-radius: 10px; border: 0; background: var(--creux); color: var(--encre); font-size: 15.5px; font-weight: 700; line-height: 1.15; }
+  [role="tab"][aria-selected="true"] { background: var(--marque); color: #fff; box-shadow: inset 0 0 0 2px var(--marque); }
+  .num { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--carte); color: var(--encre); font-size: 13.5px; font-weight: 800; }
+  [role="tab"][aria-selected="true"] .num { background: var(--jaune); color: var(--marque); }
+  @media (max-width: 560px) { .onglets { display: grid; grid-template-columns: 1fr 1fr; } }
 
-  .volet { margin: 10px 8px 8px; padding: 4px 14px 12px; background: var(--fond); border-radius: var(--rayon); }
-  .volet:focus-visible { outline: 3px solid var(--lien); outline-offset: 2px; }
-  .contenu { animation: entree 0.22s ease-out; }
+  .volet { padding: 4px 18px 10px; }
+  .volet:focus-visible { outline: 3px solid var(--bleu); outline-offset: -3px; border-radius: 10px; }
+  .contenu { animation: entree 0.22s var(--sortie); }
   @keyframes entree { from { opacity: 0; transform: translateY(4px); } }
-  h3 { margin: 14px 0 6px; font-size: 15px; color: var(--discret); text-transform: uppercase; letter-spacing: 0.04em; }
-  p, li { font-size: 16px; line-height: 1.55; color: var(--encre); }
+  h3 { margin: 18px 0 4px; font-size: 18px; line-height: 1.25; }
+  p, li { font-size: 17px; line-height: 1.55; font-weight: 450; }
   p { margin: 10px 0; }
-  ul { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; }
-  li { position: relative; padding-left: 18px; }
-  li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 8px; height: 8px; border-radius: 2px; background: var(--jaune); transform: rotate(45deg); }
-  li :global(strong), p :global(strong) { font-weight: 800; }
+  ul { margin: 10px 0; padding-left: 20px; display: grid; gap: 10px; }
+  ul li::marker { color: var(--discret); }
+  li :global(strong), p :global(strong) { font-weight: 750; }
   /* « Ce qui reste un choix » : mis en valeur comme une conclusion ouverte. */
-  .choix p { padding: 10px 12px; border-left: 4px solid var(--jaune); background: var(--carte); border-radius: 0 var(--rayon) var(--rayon) 0; }
-  .suite { display: block; margin: 4px 0 0 auto; min-height: 40px; padding: 6px 4px; font-weight: 700; font-size: 14.5px; }
+  .choix p { padding: 14px 16px; background: var(--creux); border-radius: 12px; }
+  .suite { display: flex; align-items: center; gap: 8px; margin: 4px -8px 0 auto; min-height: 44px; padding: 6px 8px; font-size: 16px; }
 
-  .sources { margin: 0 14px 12px; font-size: 14px; color: var(--discret); }
-  .sources summary { cursor: pointer; font-weight: 700; min-height: 40px; display: flex; align-items: center; }
-  .sources ol { margin: 4px 0 8px; padding-left: 20px; display: grid; gap: 6px; }
-  .sources li { font-size: 14px; line-height: 1.4; padding-left: 0; }
-  .sources li::before { content: none; }
-  .verifie { margin: 0 0 6px; font-size: 13.5px; color: var(--discret); }
-  .domaine { color: var(--discret); font-size: 12.5px; }
-  @media (prefers-reduced-motion: reduce) { .contenu, .corps { animation: none; } .chevron, .pastille { transition: none; } }
+  .sources { margin: 0 18px 12px; color: var(--discret); }
+  .sources summary { font-weight: 700; font-size: 16px; min-height: 44px; display: flex; align-items: center; }
+  .sources ol { margin: 4px 0 8px; padding-left: 22px; display: grid; gap: 6px; }
+  .sources li { font-size: 15.5px; line-height: 1.4; }
+  .verifie { margin: 0 0 6px; font-size: 15px; }
+  .domaine { font-size: 14.5px; }
+  @media (prefers-reduced-motion: reduce) { .contenu, .corps { animation: none; } }
 </style>

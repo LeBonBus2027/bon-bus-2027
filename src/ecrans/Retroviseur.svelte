@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icone from "../lib/Icone.svelte";
   import type { Reponse, Trajet } from "../lib/calcul";
   import type { Candidat, Question } from "../lib/donnees";
   import type { Passage } from "../lib/revelation";
@@ -40,10 +41,10 @@
 <div class="retroviseur boite">
   <label for="retroviseur" class="etiquette-signal">Rétroviseur : rejoue le trajet</label>
   <div class="curseur">
-    <button onclick={() => onRejouer(k - 1)} aria-label="Étape précédente" disabled={k === 0}>◀</button>
+    <button onclick={() => onRejouer(k - 1)} aria-label="Étape précédente" disabled={k === 0}><Icone nom="retour" /></button>
     <input id="retroviseur" type="range" min="0" max={nb} step="1" value={k}
       oninput={e => onRejouer(Number(e.currentTarget.value))} aria-valuetext={`Étape ${k} sur ${nb}`} />
-    <button onclick={() => onRejouer(k + 1)} aria-label="Étape suivante" disabled={curseur === null || k === nb}>▶</button>
+    <button onclick={() => onRejouer(k + 1)} aria-label="Étape suivante" disabled={curseur === null || k === nb}><Icone nom="fleche" /></button>
   </div>
   <p aria-live="polite">{texte}</p>
 </div>
@@ -52,6 +53,6 @@
   .retroviseur { margin: 4px 0 14px; }
   p { margin: 8px 0 0; }
   .curseur { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-  .curseur input { flex: 1; min-width: 0; height: 44px; accent-color: var(--jaune); }
+  .curseur input { flex: 1; min-width: 0; height: 44px; accent-color: var(--bleu); }
   .curseur button { width: 48px; padding: 0; flex: none; }
 </style>

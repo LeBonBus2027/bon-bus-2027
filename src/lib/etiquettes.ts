@@ -6,7 +6,7 @@
 export interface Cible { id: string; x: number; y: number; largeur: number }
 export interface Place { id: string; x: number; y: number; largeur: number }
 
-const HAUTEUR = 30;
+const HAUTEUR = 36;
 const BUS = { l: 64, h: 34 };       // encombrement d'un bus à l'échelle de la carte
 const MARGE = 6;
 
@@ -21,23 +21,25 @@ const recouvrement = (a: Rect, b: Rect) =>
  * @param obstacles autres zones à éviter (maison, gare…)
  */
 export function placer(cibles: readonly Cible[], obstacles: readonly Rect[] = []): Place[] {
-  const occupe: Rect[] = [...obstacles, ...cibles.map(c => rectBus(c.x, c.y))];
+  // Recouvrir une autre pastille la rend illisible : c'est bien pire que cacher un bout de bus.
+  const occupe: { r: Rect; poids: number }[] = [...obstacles.map(r => ({ r, poids: 4 })), ...cibles.map(c => ({ r: rectBus(c.x, c.y), poids: 1 }))];
   const places: Place[] = [];
   // Les bus les plus entourés d'abord : ce sont eux qui ont le moins de choix.
   const ordre = [...cibles].sort((a, b) => voisins(b, cibles) - voisins(a, cibles));
   for (const c of ordre) {
     const d = c.largeur / 2 + BUS.l / 2 + 8;
-    const essais: [number, number][] = [
-      [0, -42], [0, 42], [d, 0], [-d, 0], [d - 20, -40], [-d + 20, -40], [d - 20, 40], [-d + 20, 40],
-      [0, -80], [0, 80], [d, -80], [-d, -80], [d, 80], [-d, 80], [0, -120], [0, 120],
-    ];
+    // Du plus proche au plus éloigné du bus.
+    const essais = [0, -42, 42, -80, 80, -120, 120, -165, 165, -210, 210]
+      .flatMap(dy => [0, d / 2, -d / 2, d, -d].map(dx => [dx, dy] as const))
+      .filter(([dx, dy]) => dy !== 0 || Math.abs(dx) === d)
+      .sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
     let meilleur = { x: c.x, y: c.y - 42, cout: Infinity };
-    essais.forEach(([dx, dy], rang) => {
+    for (const [dx, dy] of essais) {
       const r = rectPastille(c.x + dx, c.y + dy, c.largeur);
-      const cout = occupe.reduce((s, o) => s + recouvrement(r, o), 0) + rang * 2;   // à égalité, le plus proche
+      const cout = occupe.reduce((s, o) => s + recouvrement(r, o.r) * o.poids, 0) + Math.hypot(dx, dy) * 0.5;   // à égalité, le plus proche
       if (cout < meilleur.cout) meilleur = { x: c.x + dx, y: c.y + dy, cout };
-    });
-    occupe.push(rectPastille(meilleur.x, meilleur.y, c.largeur));
+    }
+    occupe.push({ r: rectPastille(meilleur.x, meilleur.y, c.largeur), poids: 20 });
     places.push({ id: c.id, x: meilleur.x, y: meilleur.y, largeur: c.largeur });
   }
   return cibles.map(c => places.find(p => p.id === c.id)!);
