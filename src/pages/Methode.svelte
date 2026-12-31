@@ -118,6 +118,7 @@
   .arret:last-child::after { border-radius: 7px; background: var(--jaune); }
   h2 { margin: 0 0 12px; font-size: clamp(30px, 7vw, 42px); }
   details { background: var(--creux); border-radius: 12px; margin: 14px 0 0; padding: 0 16px; }
+  details[open] { padding-bottom: 4px; }   /* retient la marge du dernier paragraphe, qui sinon sort du cadre */
   summary { min-height: 48px; display: flex; align-items: center; gap: 10px; font-weight: 750; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary::before { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(-45deg); transition: transform 0.2s var(--sortie); }

@@ -10,7 +10,11 @@ for (const theme of ["light", "dark"] as const) {
     for (const id of PAGES) {
       await page.goto(`/#${id}`);
       await expect(page.locator("#page h1")).toBeVisible();
-      for (const d of await page.locator("#page details").all()) await d.locator("summary").click();
+      for (const d of await page.locator("#page details").all()) {
+        await d.locator("summary").click();
+        const air = await d.evaluate(e => e.getBoundingClientRect().bottom - e.lastElementChild!.getBoundingClientRect().bottom);
+        expect(air, `${id} : de l'air sous la dernière ligne du volet`).toBeGreaterThan(8);
+      }
       await auditAccessibilite(page, `${id} ${theme}`);
       for (const largeur of [320, 390, 800, 1280]) {
         await page.setViewportSize({ width: largeur, height: 800 });

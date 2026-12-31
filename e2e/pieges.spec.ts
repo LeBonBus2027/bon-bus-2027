@@ -317,3 +317,18 @@ test("un vieil iPhone (iOS 15) : l'illustration garde ses proportions, et le tic
   await expect(page.getByRole("img", { name: /Aperçu de ton ticket/ })).toBeVisible();
   expect(problemes).toEqual([]);
 });
+
+test("une page d'information qui plante laisse un message et un bouton, jamais un écran vide", async ({ page }) => {
+  // On remplace le code des mentions légales par du code qui plante aussitôt.
+  await page.route(/\/assets\/MentionsLegales-[^/]+\.js$/, r => r.fulfill({ contentType: "text/javascript", body: "export default () => { throw new Error('panne'); };" }));
+  await page.goto("/#mentions-legales");
+  const message = page.getByRole("alert");
+  await expect(message).toContainText("Cette page n'a pas pu s'afficher.");
+  await expect(message.getByRole("button", { name: "Recharger la page" })).toBeVisible();
+  // Les autres pages et le parcours restent utilisables.
+  await page.getByRole("link", { name: "Confidentialité", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Confidentialité" })).toBeVisible();
+  await expect(message).toHaveCount(0);
+  await page.getByRole("link", { name: "Revenir au site" }).click();
+  await expect(page.getByRole("button", { name: "C'est parti" })).toBeVisible();
+});

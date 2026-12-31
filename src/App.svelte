@@ -67,11 +67,12 @@
 
   // Pages annexes : simple ancre dans l'adresse ; le parcours en cours est conservé pendant la lecture.
   const PAGES = {
-    methode: () => import("./pages/Methode.svelte"),
-    confidentialite: () => import("./pages/Confidentialite.svelte"),
-    "mentions-legales": () => import("./pages/MentionsLegales.svelte"),
-    "a-propos": () => import("./pages/APropos.svelte"),
+    methode: { titre: "Comment ça marche", charger: () => import("./pages/Methode.svelte") },
+    confidentialite: { titre: "Confidentialité", charger: () => import("./pages/Confidentialite.svelte") },
+    "mentions-legales": { titre: "Mentions légales", charger: () => import("./pages/MentionsLegales.svelte") },
+    "a-propos": { titre: "À propos", charger: () => import("./pages/APropos.svelte") },
   } as const;
+  const TITRE = document.title;
 
   /** Donne le focus au titre de l'écran dès qu'il est affiché (les écrans chargés à la demande arrivent un peu après). */
   function focaliser(selecteur: string, essais = 60) {
@@ -82,6 +83,7 @@
   type NomPage = keyof typeof PAGES;
   const lirePage = () => (location.hash.slice(1) in PAGES ? (location.hash.slice(1) as NomPage) : null);
   let page = $state<NomPage | null>(lirePage());
+  $effect(() => { document.title = page ? `${PAGES[page].titre} · LeBonBus2027` : TITRE; });
   $effect(() => {
     const surChangement = async () => {
       page = lirePage();
@@ -160,15 +162,20 @@
     if (enCours && !confirm("Revenir à l'accueil ? Ton parcours en cours sera effacé.")) { ev.preventDefault(); return; }
     if (etape !== "accueil") recommencer();
   }
+
+  /** Une page d'information a planté : la personne voit un message au lieu d'une page vide, et les tests voient l'erreur. */
+  const noter = (erreur: unknown) => console.error(erreur);
 </script>
 
-<!-- Un onglet resté ouvert pendant une mise à jour du site demande d'anciens fichiers, qui n'existent plus : on le dit. -->
-{#snippet nouvelleVersion()}
+{#snippet recharger(raison: string)}
   <div class="info" role="alert">
-    <p>Une nouvelle version du site est en ligne. Recharge la page pour continuer.</p>
+    <p>{raison}</p>
     <p><button class="principal" onclick={() => location.reload()}>Recharger la page</button></p>
   </div>
 {/snippet}
+<!-- Un onglet resté ouvert pendant une mise à jour du site demande d'anciens fichiers, qui n'existent plus : on le dit. -->
+{#snippet nouvelleVersion()}{@render recharger("Une nouvelle version du site est en ligne. Recharge la page pour continuer.")}{/snippet}
+{#snippet panne()}{@render recharger("Cette page n'a pas pu s'afficher. Recharge-la pour réessayer.")}{/snippet}
 
 <header class="bandeau">
   <div class="interieur">
@@ -183,7 +190,7 @@
   {#if page}
     <div id="page">
       <p><a class="revenir" href="#retour"><Icone nom="retour" /> Revenir au site</a></p>
-      {#await PAGES[page]() then { default: Page }}<Page />{:catch}{@render nouvelleVersion()}{/await}
+      {#await PAGES[page].charger() then { default: Page }}<svelte:boundary onerror={noter} failed={panne}><Page /></svelte:boundary>{:catch}{@render nouvelleVersion()}{/await}
     </div>
   {/if}
   <!-- Le parcours reste monté (masqué) pendant la lecture d'une page : rien n'est perdu ni rejoué. -->
@@ -241,7 +248,7 @@
     </details>
 
     <nav aria-label="Informations">
-      <a href="#methode">Comment ça marche</a><a href="#confidentialite">Confidentialité</a><a href="#mentions-legales">Mentions légales</a><a href="#a-propos">À propos</a>
+      {#each Object.entries(PAGES) as [ancre, { titre }]}<a href="#{ancre}">{titre}</a>{/each}
     </nav>
   </div>
 </footer>
@@ -270,7 +277,7 @@
   .titre-sources { margin: 0; font-size: 26px; }
   .sources { list-style: none; padding: 0; margin: 8px 0 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px 32px; }
   .sources li { display: grid; gap: 1px; align-content: start; }
-  .quoi, .detail { font-size: 15px; color: #b9c6d8; line-height: 1.4; }
+  .quoi, .detail { font-size: 15px; color: #b9c6d8; line-height: 1.4; text-wrap: balance; }
   .sources a { color: #fff; font-weight: 750; text-decoration-color: var(--jaune); }
   .pied nav { display: flex; flex-wrap: wrap; gap: 4px 24px; padding-top: 14px; border-top: 1px solid #2a3f60; }
   .pied nav a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-weight: 650; font-size: 16px; text-decoration-color: transparent; }

@@ -196,8 +196,10 @@ test("les pages annexes s'ouvrent et rendent la main au parcours", async ({ page
   for (const [lien, titre] of [["Comment ça marche", "Comment ça marche"], ["Confidentialité", "Confidentialité"], ["Mentions légales", "Mentions légales"], ["À propos", "À propos"]]) {
     await page.getByRole("link", { name: lien, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: titre })).toBeVisible();
+    await expect(page).toHaveTitle(`${titre} · LeBonBus2027`);
     await auditAccessibilite(page, titre);
     await page.getByRole("link", { name: "Revenir au site" }).click();
+    await expect(page).toHaveTitle("LeBonBus2027 · Quel bus te ramène chez toi ?");
     await expect(page.getByText(`Candidat 2 sur ${NB_RETENUS}`)).toBeVisible();
   }
   expect(problemes).toEqual([]);
